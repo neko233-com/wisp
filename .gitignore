@@ -16,6 +16,8 @@ Wisp*.dmg
 # tools/site.ps1, not committed)
 *.wav
 !/testdata/**/*.wav
+# Archived OAR changes keep their audio evidence next to the spec it proves.
+!/agent-rule/archive/**/*.wav
 /exports/
 /renders/
 

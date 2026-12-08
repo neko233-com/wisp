@@ -73,6 +73,10 @@ undo | redo
 
 `<track>` accepts an id or a name; `<target>` is a track id/name or `master`.
 
+`project.render` returns at once: it bounces a snapshot of the project on a
+background goroutine, so a long song never freezes the UI or the agent that
+asked for it.
+
 An agent reads `%AppData%\Wisp\agent.json` for `url` and `token`, then:
 
 ```bash

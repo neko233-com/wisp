@@ -1,0 +1,10 @@
+build\windows-amd64\Wisp.exe subsystem=WINDOWS_GUI size=13.80 MB
+build\windows-amd64\cli\wisp.exe subsystem=WINDOWS_CUI size=7.33 MB
+cli/wisp.exe  7.33 MB
+plugins/py-drive/main.py  0.00 MB
+plugins/py-drive/plugin.json  0.00 MB
+Wisp.exe  13.80 MB
+berlin-deep.wisp  0.08 MB
+cinematic-drift.wisp  0.01 MB
+neon-drive.wisp  0.09 MB
+wisp 0.4.0

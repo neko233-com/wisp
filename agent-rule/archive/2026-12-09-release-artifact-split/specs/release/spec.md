@@ -1,0 +1,62 @@
+# release Specification Delta
+
+## ADDED Requirements
+
+### Requirement: Distinct GUI and CLI binaries
+
+A Windows build SHALL produce exactly two executables with distinct roles:
+`Wisp.exe` (Windows GUI subsystem, the application) and `cli/wisp.exe`
+(Windows CUI subsystem, the agent CLI). They MUST NOT share a path, because
+Windows filenames are case-insensitive and `wisp.exe` silently replaces
+`Wisp.exe`.
+
+#### Scenario: Packaging refuses a clobbered GUI
+
+- **WHEN** `tools/package.ps1` builds both binaries and they end up the same
+  size
+- **THEN** the script exits non-zero with a message naming the overwrite
+- **AND** no portable zip is written
+
+#### Scenario: Shipped binaries report their own role
+
+- **WHEN** the PE optional header of `build/windows-amd64/Wisp.exe` is read
+- **THEN** the subsystem is `WINDOWS_GUI` (2)
+- **AND** `build/windows-amd64/cli/wisp.exe` reports `WINDOWS_CUI` (3) and
+  `wisp version` prints `wisp 0.4.0`
+
+### Requirement: Portable zip is a complete install
+
+`build/wisp-<version>-win64-portable.zip` SHALL contain the GUI, `cli/wisp.exe`,
+`plugins/` and the three demo projects. A zip that opens without the GUI is a
+broken download.
+
+#### Scenario: Unzip and run
+
+- **WHEN** a user extracts the portable zip anywhere
+- **THEN** `Wisp.exe` launches the window
+- **AND** `cli\wisp.exe version` works from the same directory
+- **AND** the archive contains plugin manifests and the three demo projects
+
+### Requirement: Release assets match the local build
+
+Publishing SHALL upload the GUI/CLI split artefacts, and the website manifest
+SHALL report the same sizes as the uploaded files.
+
+#### Scenario: Sizes agree across surfaces
+
+- **WHEN** the release is uploaded and the site deployed
+- **THEN** `gh release view` reports setup 4,798,174 B, portable 9,435,454 B and
+  CLI 7,689,216 B
+- **AND** `website/sources.json` reports 4.58 MB / 9.00 MB / 7.33 MB
+
+### Requirement: CI runs the release gate
+
+A push to `main` SHALL run the same checks a release does, and a `v*` tag SHALL
+be able to publish without a local Windows shell.
+
+#### Scenario: Tag publishes
+
+- **WHEN** a `v*` tag is pushed or the release workflow is dispatched with a tag
+- **THEN** checks and packaging run on `windows-latest`
+- **AND** the zip, installer and CLI are uploaded to that tag, replacing
+  existing assets when the release already exists

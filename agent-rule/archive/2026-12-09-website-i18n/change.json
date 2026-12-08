@@ -1,0 +1,10 @@
+{
+  "id": "2026-12-09-website-i18n",
+  "capability": "website",
+  "profile": "audio",
+  "visual": false,
+  "scope": [
+    "website/**;tools/site-audit.mjs"
+  ],
+  "created_at": "2026-12-08T16:42:11.9030135Z"
+}

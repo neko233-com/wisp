@@ -1,0 +1,31 @@
+{
+  "items": [
+    {
+      "id": "ev-001",
+      "type": "audio",
+      "path": "evidence/001.wav",
+      "original_name": "release-cli-render.wav",
+      "sha256": "c6fb5adba402bae224e6f15a42bcc6a8dfb7e6745e9e292f6dc76a9686593317",
+      "description": "Packaged cli/wisp.exe rendered demo neon-drive: 31.0 s, 8.51 MB full bounce, 14 s mono excerpt here (1.28 MB, 48 kHz). The shipped CLI still loads a demo and produces audio.",
+      "added_at": "2026-12-08T16:42:55.8293388Z"
+    },
+    {
+      "id": "ev-002",
+      "type": "log",
+      "path": "evidence/002.log",
+      "original_name": "artifact-truth.log",
+      "sha256": "fb95119f4b3d8d4c7c149bfbe8b8e2e7885f4ad4eca0cb432aca4f77f041df39",
+      "description": "PE subsystems and zip entries: Wisp.exe WINDOWS_GUI 13.80 MB, cli/wisp.exe WINDOWS_CUI 7.33 MB, zip 9.00 MB with both binaries plus plugins and demos.",
+      "added_at": "2026-12-08T16:42:56.0966358Z"
+    },
+    {
+      "id": "ev-003",
+      "type": "log",
+      "path": "evidence/003.log",
+      "original_name": "checks-artifacts.log",
+      "sha256": "f9b04c42b6a48e377c3c96393466b51ba135147cbef88ade16621c69fcabae7d",
+      "description": "tools/checks.ps1 after the path move: build, cgo=0, vet, test, mygo vet all clean.",
+      "added_at": "2026-12-08T16:42:56.3979168Z"
+    }
+  ]
+}

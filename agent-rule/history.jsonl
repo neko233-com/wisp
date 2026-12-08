@@ -64,3 +64,13 @@
 {"id":"4701cb3ce8a6c267407388d0506c92fd","time":"2026-12-08T08:21:06.7820828Z","action":"completed-task","change":"site-bowel-look-0.4.0","agent":"agent","details":"1.4"}
 {"id":"3b74a8803463c61a79184a0567c1d75a","time":"2026-12-08T08:21:06.913864Z","action":"completed-task","change":"site-bowel-look-0.4.0","agent":"agent","details":"2.1"}
 {"id":"631c3d5392c8dab006ac83c1130d7b38","time":"2026-12-08T08:21:07.127337Z","action":"archived","change":"site-bowel-look-0.4.0","agent":"agent","details":"2026-12-08-site-bowel-look-0.4.0"}
+{"id":"9093a826c07d683655d3297db80cbd86","time":"2026-12-08T16:42:11.7059645Z","action":"proposed","change":"2026-12-09-release-artifact-split","details":"release"}
+{"id":"2452c5ad1c10e1c797b555cdc5540616","time":"2026-12-08T16:42:11.9768485Z","action":"proposed","change":"2026-12-09-website-i18n","details":"website"}
+{"id":"3d0004afc11ac4388fdb55b862f368d7","time":"2026-12-08T16:42:55.8996641Z","action":"evidence","change":"2026-12-09-release-artifact-split","details":"ev-001 audio"}
+{"id":"e1a79bf2af06f7a322bd8d1d45b1359f","time":"2026-12-08T16:42:56.2118729Z","action":"evidence","change":"2026-12-09-release-artifact-split","details":"ev-002 log"}
+{"id":"7008267a0dc3e9ec454e12e74f1741a9","time":"2026-12-08T16:42:56.5077082Z","action":"evidence","change":"2026-12-09-release-artifact-split","details":"ev-003 log"}
+{"id":"8d60a5ea97863639f3f1f959d172a02c","time":"2026-12-08T16:43:01.8599607Z","action":"evidence","change":"2026-12-09-website-i18n","details":"ev-001 audio"}
+{"id":"bc58ee593124c9d94b7dc550a5e98037","time":"2026-12-08T16:43:02.1319149Z","action":"evidence","change":"2026-12-09-website-i18n","details":"ev-002 log"}
+{"id":"778ee547d2778423947f8c8a8ada3510","time":"2026-12-08T16:43:02.4085561Z","action":"evidence","change":"2026-12-09-website-i18n","details":"ev-003 screenshot"}
+{"id":"68f11c76e5dc890f0ba7776361cb448f","time":"2026-12-08T16:43:07.6275655Z","action":"archived","change":"2026-12-09-release-artifact-split","agent":"agent","details":"2026-12-09-release-artifact-split"}
+{"id":"412eb22e21298638e2e9f7d3cab93a2e","time":"2026-12-08T16:43:07.9526444Z","action":"archived","change":"2026-12-09-website-i18n","agent":"agent","details":"2026-12-09-website-i18n"}

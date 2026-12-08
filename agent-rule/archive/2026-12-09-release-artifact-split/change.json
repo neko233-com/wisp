@@ -1,0 +1,10 @@
+{
+  "id": "2026-12-09-release-artifact-split",
+  "capability": "release",
+  "profile": "audio",
+  "visual": false,
+  "scope": [
+    "tools/package.ps1;tools/site.ps1;.github/**"
+  ],
+  "created_at": "2026-12-08T16:42:11.6129931Z"
+}

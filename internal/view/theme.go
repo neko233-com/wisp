@@ -6,23 +6,28 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// Wisp's palette: near-black, cool panels, cyan and violet accents.
+// Wisp's palette: the neutral greys and system accents of a Logic-style studio,
+// not a neon dashboard. Panels stay quiet so clips, meters and the LCD read
+// first.
 var (
-	colBg      = ui.Hex("#080a0f")
-	colPanel   = ui.Hex("#0f131b")
-	colPanel2  = ui.Hex("#141a24")
-	colPanel3  = ui.Hex("#1a2130")
-	colLine    = ui.Hex("#232b3b")
-	colLine2   = ui.Hex("#2f3a4f")
-	colText    = ui.Hex("#e8ecf6")
-	colMuted   = ui.Hex("#8c95ab")
-	colFaint   = ui.Hex("#5b6479")
-	colAccent  = ui.Hex("#5eead4")
-	colAccent2 = ui.Hex("#a78bfa")
-	colWarn    = ui.Hex("#fbbf24")
-	colDanger  = ui.Hex("#fb7185")
-	colOK      = ui.Hex("#34d399")
-	colPlay    = ui.Hex("#5eead4")
+	colBg      = ui.Hex("#1b1b1b")
+	colPanel   = ui.Hex("#232323")
+	colPanel2  = ui.Hex("#2b2b2b")
+	colPanel3  = ui.Hex("#353535")
+	colLine    = ui.Hex("#3d3d3d")
+	colLine2   = ui.Hex("#4a4a4a")
+	colText    = ui.Hex("#f2f2f2")
+	colMuted   = ui.Hex("#a8a8a8")
+	colFaint   = ui.Hex("#757575")
+	colAccent  = ui.Hex("#0a84ff") // Logic's selection blue
+	colAccent2 = ui.Hex("#5e5ce6")
+	colWarn    = ui.Hex("#ffd60a")
+	colDanger  = ui.Hex("#ff453a")
+	colOK      = ui.Hex("#32d74b")
+	colPlay    = ui.Hex("#0a84ff")
+	colLCD     = ui.Hex("#111111")
+	colLCDText = ui.Hex("#7fd1ff")
+	colGrid    = ui.Hex("#2e2e2e")
 )
 
 func withAlpha(c ui.Color, a float32) ui.Color { return c.Alpha(a) }
@@ -37,18 +42,18 @@ func theme() *ui.Theme {
 	t.Text = colText
 	t.TextMuted = colMuted
 	t.Accent = colAccent
-	t.AccentHover = ui.Hex("#7ff3e0")
-	t.AccentPressed = ui.Hex("#3fd4bd")
-	t.AccentText = ui.Hex("#04120f")
-	t.Selection = withAlpha(colAccent, 0.22)
+	t.AccentHover = ui.Hex("#3d9bff")
+	t.AccentPressed = ui.Hex("#0060df")
+	t.AccentText = ui.Hex("#ffffff")
+	t.Selection = withAlpha(colAccent, 0.28)
 	t.Focus = colAccent
 	t.Danger = colDanger
 	t.Warning = colWarn
 	t.Success = colOK
 	t.Scrollbar = colLine2
-	t.Radius = 9
+	t.Radius = 6
 	t.Spacing = 8
-	t.FontSize = 13
+	t.FontSize = 12.5
 	t.Dark = true
 	return t
 }

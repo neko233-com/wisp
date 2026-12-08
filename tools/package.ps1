@@ -11,4 +11,9 @@ New-Item -ItemType Directory -Force "$out/plugins" | Out-Null
 Copy-Item "examples/plugins/py-drive" "$out/plugins/py-drive" -Recurse -Force
 Copy-Item "examples/demos/*.wisp" "$out/" -Force
 
-Write-Host "staged plugins and demos into $out"
+# The agent CLI ships beside the GUI so a headless agent can drive the same
+# projects the window opens.
+go build -trimpath -ldflags "-s -w" -o "$out/wisp.exe" ./cmd/wisp
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+Write-Host "staged wisp.exe, plugins and demos into $out"

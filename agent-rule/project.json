@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "language": "en",
+  "profile": "audio",
+  "dirs": {
+    "specs": "specs",
+    "changes": "changes",
+    "archive": "archive"
+  },
+  "ship": {
+    "steps": [
+      {
+        "name": "build",
+        "label": "go build ./...",
+        "run": "go build ./...",
+        "evidence": "build"
+      },
+      {
+        "name": "test",
+        "label": "go test ./...",
+        "run": "go test ./...",
+        "evidence": "log"
+      },
+      {
+        "name": "vet",
+        "label": "go vet ./... + mygo vet",
+        "run": "go vet ./... && go tool mygo vet",
+        "evidence": "log"
+      },
+      {
+        "name": "package",
+        "label": "pwsh tools/package.ps1",
+        "run": "pwsh tools/package.ps1",
+        "evidence": "build"
+      }
+    ]
+  }
+}

@@ -166,7 +166,7 @@ func (a *App) drawArrange(p *ui.Painter, r ui.Rect) {
 			break
 		}
 		a.drawTrackHeader(p, m, t, i, y)
-		a.drawTrackLane(p, m, t, y, beatToX, beatOf)
+		a.drawTrackLane(p, m, t, i, y, beatToX, beatOf)
 	}
 
 	// Playhead.
@@ -206,13 +206,25 @@ func (a *App) drawTrackHeader(p *ui.Painter, m arrangeLayout, t *model.Track, in
 	s := a.S
 	sel := s.SelTrack == t.ID
 	r := ui.Rect{X: m.area.X, Y: y, W: m.headerW, H: m.rowH}
-	if sel {
-		p.Fill(r, withAlpha(colAccent, 0.06), 0)
+
+	// Alternating rows keep long track lists readable, the way a studio console
+	// stripes its strips.
+	bg := colPanel
+	if index%2 == 1 {
+		bg = ui.Hex("#1f1f1f")
 	}
+	if sel {
+		bg = colPanel3
+	}
+	p.Fill(r, bg, 0)
 	p.Fill(ui.Rect{X: r.X, Y: r.Y + m.rowH - 1, W: m.headerW, H: 1}, colLine, 0)
+
 	col := trackColor(t)
-	p.Fill(ui.Rect{X: r.X + 10, Y: r.Y + 10, W: 4, H: 24}, col, 2)
-	drawText(p, r.X+22, r.Y+8, t.Name, 12, colText)
+	p.Fill(ui.Rect{X: r.X, Y: r.Y, W: 3, H: m.rowH - 1}, col, 0)
+	if sel {
+		p.Fill(ui.Rect{X: r.X + 3, Y: r.Y, W: 1, H: m.rowH - 1}, withAlpha(colAccent, 0.8), 0)
+	}
+	drawText(p, r.X+14, r.Y+10, t.Name, 12.5, colText)
 	kind := "MIDI"
 	switch t.Kind {
 	case model.TrackAudio:
@@ -220,17 +232,18 @@ func (a *App) drawTrackHeader(p *ui.Painter, m arrangeLayout, t *model.Track, in
 	case model.TrackBus:
 		kind = "BUS"
 	}
-	drawText(p, r.X+22, r.Y+26, kind+"  ·  "+instrumentLabel(t), 9.5, colFaint)
+	drawText(p, r.X+14, r.Y+29, kind+"  ·  "+instrumentLabel(t), 9.5, colFaint)
 
-	// Mute / solo chips.
-	mx := r.X + 12
-	my := r.Y + 46
-	a.chip(p, ui.Rect{X: mx, Y: my, W: 28, H: 19}, "M", t.Mute, colWarn)
-	a.chip(p, ui.Rect{X: mx + 32, Y: my, W: 28, H: 19}, "S", t.Solo, colAccent)
-	// Level bar to the right of the chips.
-	barR := ui.Rect{X: r.X + 70, Y: r.Y + 54, W: m.headerW - 84, H: 4}
-	p.Fill(barR, colPanel3, 2)
-	p.Fill(ui.Rect{X: barR.X, Y: barR.Y, W: barR.W * float32(t.Volume/1.5), H: 4}, col, 2)
+	// Mute / solo chips, Logic-sized.
+	mx := r.X + 14
+	my := r.Y + 50
+	a.chip(p, ui.Rect{X: mx, Y: my, W: 30, H: 20}, "M", t.Mute, colWarn)
+	a.chip(p, ui.Rect{X: mx + 34, Y: my, W: 30, H: 20}, "S", t.Solo, colAccent)
+
+	// Fader position read-out.
+	tr := r.X + 78
+	p.Fill(ui.Rect{X: tr, Y: my + 8, W: r.X + m.headerW - tr - 12, H: 4}, colPanel3, 2)
+	p.Fill(ui.Rect{X: tr, Y: my + 8, W: (r.X + m.headerW - tr - 12) * clamp01(float32(t.Volume/1.5)), H: 4}, col, 2)
 }
 
 func (a *App) chip(p *ui.Painter, r ui.Rect, label string, on bool, col ui.Color) {
@@ -244,12 +257,15 @@ func (a *App) chip(p *ui.Painter, r ui.Rect, label string, on bool, col ui.Color
 	drawText(p, r.X+11, r.Y+4, label, 10, fg)
 }
 
-func (a *App) drawTrackLane(p *ui.Painter, m arrangeLayout, t *model.Track, y float32, beatToX func(float64) float32, beatOf func(float32) float64) {
+func (a *App) drawTrackLane(p *ui.Painter, m arrangeLayout, t *model.Track, index int, y float32, beatToX func(float64) float32, beatOf func(float32) float64) {
 	areaX := m.area.X + m.headerW
 	sel := a.S.SelTrack == t.ID
 	lane := ui.Rect{X: areaX, Y: y + 1, W: m.area.W - m.headerW, H: m.rowH - 2}
+	if index%2 == 1 {
+		p.Fill(lane, ui.Hex("#1e1e1e"), 0)
+	}
 	if sel {
-		p.Fill(lane, withAlpha(colAccent, 0.025), 0)
+		p.Fill(lane, withAlpha(colAccent, 0.035), 0)
 	}
 	p.Fill(ui.Rect{X: m.area.X, Y: y + m.rowH - 1, W: m.area.W, H: 1}, withAlpha(colLine, 0.6), 0)
 	for _, c := range t.Clips {
@@ -264,13 +280,14 @@ func (a *App) drawTrackLane(p *ui.Painter, m arrangeLayout, t *model.Track, y fl
 			col = ui.Hex(c.Color)
 		}
 		selected := a.S.SelClip == c.ID
-		p.Fill(cr, withAlpha(col, 0.16), 8)
-		p.Stroke(cr, withAlpha(col, 0.55), 8, 1)
+		p.Fill(cr, withAlpha(col, 0.16), 6)
+		p.Clip(cr, 6, func() {
+			p.Fill(ui.Rect{X: cr.X, Y: cr.Y, W: cr.W, H: 17}, withAlpha(col, 0.3), 0)
+		})
+		p.Stroke(cr, withAlpha(col, 0.55), 6, 1)
 		if selected {
-			p.Stroke(cr, withAlpha(colAccent, 0.9), 8, 1.5)
+			p.Stroke(cr, colAccent, 6, 1.5)
 		}
-		// Header strip.
-		p.Fill(ui.Rect{X: cr.X, Y: cr.Y, W: cr.W, H: 16}, withAlpha(col, 0.22), 8)
 		label := c.Name
 		if w := textWidth(label, 9.5); w > cr.W-16 {
 			for len(label) > 3 && textWidth(label+"…", 9.5) > cr.W-16 {

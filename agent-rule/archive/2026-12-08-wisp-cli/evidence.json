@@ -1,0 +1,31 @@
+{
+  "items": [
+    {
+      "id": "ev-001",
+      "type": "log",
+      "path": "evidence/001.log",
+      "original_name": "cli-test.log",
+      "sha256": "9baed5eccece83cb2f616819eb827f194fbfca2779a4f90029afc4a25e64cfcd",
+      "description": "internal/cli tests: version/help, demo, convert-\u003estate-\u003eexec-\u003erender, plugins, exit codes",
+      "added_at": "2026-12-08T04:06:28.5121264Z"
+    },
+    {
+      "id": "ev-002",
+      "type": "build",
+      "path": "evidence/002.log",
+      "original_name": "checks-build.log",
+      "sha256": "27376d111d9a4d6c6fc1627a4019f6ac7ce89ad2f48e57e613ad7c3581679cc4",
+      "description": "go build, go vet, go tool mygo vet clean",
+      "added_at": "2026-12-08T04:06:28.685264Z"
+    },
+    {
+      "id": "ev-003",
+      "type": "audio",
+      "path": "evidence/003.wav",
+      "original_name": "bounce-proof.wav",
+      "sha256": "37b97b70bcae2a28c71f4a60161c2815ce3d6c879ecd8cf819dab4121ae94ac7",
+      "description": "Bounced from an imported RPP via wisp render: 8.0s of audible audio, proves import-\u003eengine-\u003ewav",
+      "added_at": "2026-12-08T04:06:58.9567688Z"
+    }
+  ]
+}

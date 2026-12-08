@@ -1,0 +1,22 @@
+{
+  "items": [
+    {
+      "id": "ev-001",
+      "type": "log",
+      "path": "evidence/001.log",
+      "original_name": "plugins-test.log",
+      "sha256": "be704c86c525a1d8645b3719c38044f00ff4aa033b974a67bc1b3cb97862fc66",
+      "description": "plugin host tests incl. CREATE_NO_WINDOW flags",
+      "added_at": "2026-12-08T04:06:29.1195941Z"
+    },
+    {
+      "id": "ev-002",
+      "type": "audio",
+      "path": "evidence/002.wav",
+      "original_name": "bounce-proof.wav",
+      "sha256": "37b97b70bcae2a28c71f4a60161c2815ce3d6c879ecd8cf819dab4121ae94ac7",
+      "description": "Bounced from an imported RPP via wisp render: 8.0s of audible audio, proves import-\u003eengine-\u003ewav",
+      "added_at": "2026-12-08T04:06:59.5539879Z"
+    }
+  ]
+}

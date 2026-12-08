@@ -1,0 +1,62 @@
+{
+  "items": [
+    {
+      "id": "ev-001",
+      "type": "audio",
+      "path": "evidence/001.wav",
+      "original_name": "bounce-proof.wav",
+      "sha256": "37b97b70bcae2a28c71f4a60161c2815ce3d6c879ecd8cf819dab4121ae94ac7",
+      "description": "0.4.0 bounce path: RPP import -\u003e engine -\u003e wav via wisp render",
+      "added_at": "2026-12-08T04:08:54.6693595Z"
+    },
+    {
+      "id": "ev-002",
+      "type": "log",
+      "path": "evidence/002.log",
+      "original_name": "checks-test.log",
+      "sha256": "c168e6ff59ddcc3066ff1dbd85d25eff4b64959f86b58a573b388de66914ac72",
+      "description": "full go test suite green at 0.4.0",
+      "added_at": "2026-12-08T04:08:54.8500164Z"
+    },
+    {
+      "id": "ev-003",
+      "type": "log",
+      "path": "evidence/003.log",
+      "original_name": "oar-ship-771161728.log",
+      "sha256": "a9c7d0ffe580fbceebf3a60455b087d0e5a6f7573c06cd76cdf8a0d915658968",
+      "description": "ship: build",
+      "added_by": "ship",
+      "added_at": "2026-12-08T04:09:02.9760999Z"
+    },
+    {
+      "id": "ev-004",
+      "type": "log",
+      "path": "evidence/004.log",
+      "original_name": "oar-ship-4021571759.log",
+      "sha256": "e0e0a26cc0de0a2678c11fdb3d2e637e1bf97b1fec59b9f6f35e4b20cbb66ebd",
+      "description": "ship: test",
+      "added_by": "ship",
+      "added_at": "2026-12-08T04:09:07.3618406Z"
+    },
+    {
+      "id": "ev-005",
+      "type": "log",
+      "path": "evidence/005.log",
+      "original_name": "oar-ship-2412136083.log",
+      "sha256": "d966b3fdf735652ea00f9a0e36feb4061db26bfe6d1b68b2398f950b4b165fd8",
+      "description": "ship: vet",
+      "added_by": "ship",
+      "added_at": "2026-12-08T04:09:17.4581929Z"
+    },
+    {
+      "id": "ev-006",
+      "type": "log",
+      "path": "evidence/006.log",
+      "original_name": "oar-ship-2222090844.log",
+      "sha256": "84a32da680a6ada294304130780c529a7e0ce3becde64401b8883a8a0abf7a1c",
+      "description": "ship: package",
+      "added_by": "ship",
+      "added_at": "2026-12-08T04:09:38.3137713Z"
+    }
+  ]
+}

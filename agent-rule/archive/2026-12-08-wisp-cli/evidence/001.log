@@ -1,0 +1,14 @@
+=== RUN   TestVersionAndHelp
+--- PASS: TestVersionAndHelp (0.00s)
+=== RUN   TestDemoListAndWrite
+--- PASS: TestDemoListAndWrite (0.03s)
+=== RUN   TestConvertStateExecRender
+--- PASS: TestConvertStateExecRender (0.25s)
+=== RUN   TestExecNoteAndClip
+--- PASS: TestExecNoteAndClip (0.04s)
+=== RUN   TestPlugins
+--- PASS: TestPlugins (0.00s)
+=== RUN   TestRenderMissingFile
+--- PASS: TestRenderMissingFile (0.00s)
+PASS
+ok  	github.com/neko233-com/wisp/internal/cli	(cached)

@@ -1,0 +1,22 @@
+{
+  "items": [
+    {
+      "id": "ev-001",
+      "type": "log",
+      "path": "evidence/001.log",
+      "original_name": "formats-test.log",
+      "sha256": "82aee5e58e5840355f95094b90b52e60cbb875007cb824ed57e86abce39408e3",
+      "description": "RPP import/round-trip, SMF round-trip, ALS import, unsupported refusal",
+      "added_at": "2026-12-08T04:06:28.9281437Z"
+    },
+    {
+      "id": "ev-002",
+      "type": "audio",
+      "path": "evidence/002.wav",
+      "original_name": "bounce-proof.wav",
+      "sha256": "37b97b70bcae2a28c71f4a60161c2815ce3d6c879ecd8cf819dab4121ae94ac7",
+      "description": "Bounced from an imported RPP via wisp render: 8.0s of audible audio, proves import-\u003eengine-\u003ewav",
+      "added_at": "2026-12-08T04:06:59.118507Z"
+    }
+  ]
+}

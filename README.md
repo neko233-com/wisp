@@ -1,30 +1,50 @@
-# Wisp
+# Wisp 0.4.0
 
 Agent-native audio workstation. Go engine, MyGo native GPU UI, everything in one
-binary. Reaper is the bar: a real arrangement timeline, MIDI, mixing, a plugin
-folder, and offline render — but every one of those actions is also a command an
-agent can call, and every change an agent makes lands in the same undo history a
-human uses.
+binary plus a headless CLI for agents. Reaper is the bar — arrangement timeline,
+MIDI, mixing, a plugin folder, offline render, project interop — but every one of
+those actions is also a command, and every change an agent makes lands in the
+same undo history a human uses.
 
-![Wisp](preview.png)
+The face is a Logic Pro session: charcoal panels, one blue accent, an LCD, round
+transport pucks, quiet grid lines. The engine underneath is ours and the layout
+is platform neutral — nothing here is macOS-only chrome.
+
+![Wisp arrange view](preview.png)
+
+![Wisp mixer](preview-mixer.png)
+
+## Platform
+
+- Verified target: **Windows amd64**. Built and tested with Go 1.27, MyGo v0.11.
+- **No 32-bit build.** `GOARCH=386` is unsupported; do not ship it.
+- Linux/macOS build from the same sources (audio backend is stubbed there), but
+  they are not part of the current verification gate.
 
 ## What is here
 
 - **Arrange** — bar/beat ruler, clips with MIDI previews and waveforms, drag
-  clips, drag the playhead, loop region, per-track meters.
-- **Mixer** — channel strips with real signal meters, pan, fader, mute/solo, FX
-  chain counts, master strip with live L/R.
+  clips, drag the playhead, loop region, striped track headers with M/S chips,
+  per-track meters.
+- **Mixer** — Logic-style strips: recessed fader with 0/-6/-12/-24 dB marks,
+  twin meters, pan, mute/solo, FX chain label, master strip with live L/R.
 - **Piano roll** — click to add notes, drag to move, quantize, delete.
 - **Engine** — 48 kHz float graph, polyphonic synth and GM drum kit, biquad EQ,
   compressor, limiter, tape, chorus, delay, Freeverb, per-track and master FX,
   buses, automation, 24-bit WAV render.
 - **Plugins** — a folder scan at start: `plugins/<id>/plugin.json` with a shared
-  library (C ABI) or an out-of-process process (JSON lines). The seven built-in
-  effects go through the same interface, so a folder plugin is not a second-class
-  citizen. See [docs/PLUGIN.md](docs/PLUGIN.md).
+  library (C ABI) or an out-of-process process (JSON lines). Drop a folder next
+  to the binary and it loads; the seven built-in effects go through the same
+  interface, so a folder plugin is not a second-class citizen. See
+  [docs/PLUGIN.md](docs/PLUGIN.md). Child processes are started hidden — no
+  console windows flash while plugins load.
+- **Formats** — `.wisp` native, plus REAPER `.rpp` and Standard MIDI `.mid`
+  import/export and Ableton `.als` import. See [docs/FORMATS.md](docs/FORMATS.md).
 - **Agent bridge** — a loopback HTTP server with a bearer token, written to
   `%AppData%\Wisp\agent.json`, exposing `/state`, `/exec`, `/openapi.json`. The
   same command surface is in the UI's command box (⌘K).
+- **CLI** — `wisp` drives projects with no window at all: create, inspect, edit,
+  convert, bounce, list plugins.
 - **Demos** — `Neon Drive` (synthwave, 124 BPM), `Berlin Deep` (techno with acid
   filter automation, 128 BPM), `Cinematic Drift` (ambient with volume
   automation, 76 BPM). They exist in memory and as files in `examples/demos/`.
@@ -37,10 +57,39 @@ go run . examples/demos/neon-drive.wisp   # open a demo
 go test ./...
 go tool mygo vet                          # element-lifetime check
 go tool mygo build                        # package into build/
+pwsh tools/package.ps1                    # build + stage wisp.exe, plugins, demos
 ```
 
-Windows audio today uses `winmm` waveOut: 3 × 1024-frame buffers, 16-bit PCM.
-Everything above the backend is sample-rate agnostic.
+Windows audio today uses `winmm` waveOut: 3 × 1024-frame buffers, 16-bit PCM,
+about 64 ms of latency. Everything above the backend is sample-rate agnostic; a
+WASAPI/ASIO backend is the next step, not a rewrite.
+
+## CLI
+
+`wisp` is the same document code the window uses, minus the window. Exit codes:
+0 ok, 1 failure, 2 usage error.
+
+```bash
+wisp version | help
+
+wisp new song.wisp --bpm 128              # fresh project with a starter track
+wisp demo list                            # built-in demos
+wisp demo berlin-deep -o song.wisp        # write a demo to disk
+
+wisp state song.wisp                      # project as JSON
+wisp exec song.wisp bpm.set --arg bpm=140 --save
+wisp exec song.wisp track.add --arg name=Pad --arg kind=midi
+wisp exec song.wisp fx.add --arg target=master --arg plugin=wisp.eq --save
+
+wisp render song.wisp -o bounce.wav       # prints: rendered <path>  <sec>  <MB>
+wisp import loop.wav song.wisp --track Pad
+wisp convert song.rpp song.wisp           # format interop
+wisp convert song.wisp song.mid
+wisp plugins --json
+```
+
+`--arg k=v` coerces `true`/`false`/numbers; `--args '{"k":1}'` passes a JSON
+object for complex commands.
 
 ## Keys
 
@@ -55,7 +104,7 @@ Everything above the backend is sample-rate agnostic.
 
 ## Commands
 
-The command box and the agent bridge run the same commands:
+The command box, the agent bridge and `wisp exec` run the same commands:
 
 ```
 state
@@ -89,19 +138,38 @@ curl -s -H "Authorization: Bearer $TOKEN" $URL/exec \
 
 ```
 main.go              assembly: registry → session → bridge → window
+cmd/wisp             headless CLI entry point
 internal/model       .wisp project format, notes, envelopes, repair
 internal/dsp         filters, ADSR, reverb, dynamics, saturation
 internal/sound       synth and drum kit behind one Instrument interface
 internal/audio       WAV I/O, scheduler, graph, offline render, waveOut backend
-internal/plugins     registry, built-in FX, DLL loader, exec protocol
+internal/plugins     registry, built-in FX, DLL loader, exec protocol, hidden children
+internal/formats     RPP / SMF / ALS import and export
 internal/session     document state, undo, commands, export
+internal/cli         the `wisp` command surface
 internal/demo        the three demos
 internal/agent       loopback HTTP bridge
 internal/view        MyGo views; every frame is rebuilt from state
+agent-rule/          OpenAgentRule specs, archive and project config
 tools/preview        renders the UI to PNG without a window
 tools/demofiles      writes examples/demos/*.wisp
 ```
 
-Design rule: `internal/view` reads state and calls session methods; it never owns
-audio. `internal/audio` never imports `ui`. That is what lets an agent drive the
-whole session over HTTP while a human drags clips in the same window.
+Design rules: `internal/view` reads state and calls session methods; it never
+owns audio. `internal/audio` never imports `ui`. `internal/session` is the only
+writer of the project. That is what lets an agent drive the whole session over
+HTTP while a human drags clips in the same window.
+
+## Process
+
+Changes go through [OpenAgentRule](https://github.com/neko233-com/OpenAgentRule):
+`oar propose` → implement → `oar evidence add` → `oar validate` → `oar done`.
+Active spec lives in `agent-rule/specs/`, history in `agent-rule/archive/`.
+Evidence for the 0.4.0 changes is in `docs/evidence/` and `testdata/evidence/`.
+
+## Known limits
+
+- waveOut latency (~64 ms); no ASIO/WASAPI yet.
+- No recording, no time stretching, no automation beyond volume.
+- DLL plugins load on Windows only; macOS would need a dylib loader.
+- `.als` is import-only by design.

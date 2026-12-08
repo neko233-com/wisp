@@ -1,0 +1,11 @@
+{
+  "id": "silent-subprocess",
+  "capability": "runtime",
+  "profile": "audio",
+  "visual": false,
+  "stream": "runtime",
+  "scope": [
+    "internal/plugins/**;internal/audio/**"
+  ],
+  "created_at": "2026-12-08T03:58:00.751658Z"
+}

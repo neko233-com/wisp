@@ -1,0 +1,7 @@
+=== RUN   TestExecPluginScan
+    exec_test.go:25: first=0.9222871 last=0.9222871
+--- PASS: TestExecPluginScan (0.19s)
+=== RUN   TestExecChildIsHidden
+--- PASS: TestExecChildIsHidden (0.02s)
+PASS
+ok  	github.com/neko233-com/wisp/internal/plugins	0.926s

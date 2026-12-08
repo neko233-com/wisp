@@ -1,0 +1,5 @@
+=== tools/preview ===
+wrote preview.png 1480 940
+wrote preview-mixer.png
+=== go tool mygo vet ===
+exit=0

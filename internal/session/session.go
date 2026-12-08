@@ -15,6 +15,7 @@ import (
 
 	"github.com/neko233-com/wisp/internal/audio"
 	"github.com/neko233-com/wisp/internal/demo"
+	"github.com/neko233-com/wisp/internal/formats"
 	"github.com/neko233-com/wisp/internal/model"
 	"github.com/neko233-com/wisp/internal/plugins"
 	"github.com/neko233-com/wisp/internal/sound"
@@ -334,18 +335,47 @@ func (s *Session) NewProject() {
 
 // Open loads a .wisp file.
 func (s *Session) Open(path string) error {
-	p, err := model.Load(path)
+	p, err := formats.Import(path)
 	if err != nil {
 		return err
 	}
 	s.proj = p
 	s.path = path
-	s.dirty = false
+	s.dirty = DetectForeign(path)
 	s.fixSelection()
 	s.engine.SetSampleRate(p.SampleRate)
 	s.engine.Sync(p)
-	s.Logf("system", "Opened %s", filepath.Base(path))
+	if s.dirty {
+		s.Logf("system", "Imported %s (%s) — save as .wisp to keep Wisp-only data", filepath.Base(path), strings.ToUpper(filepath.Ext(path)))
+	} else {
+		s.Logf("system", "Opened %s", filepath.Base(path))
+	}
 	return nil
+}
+
+// OpenProject replaces the document with an in-memory project (CLI convert).
+func (s *Session) OpenProject(p *model.Project) error {
+	if p == nil {
+		return errors.New("wisp: nil project")
+	}
+	s.proj = p
+	s.path = ""
+	s.dirty = true
+	s.fixSelection()
+	s.engine.SetSampleRate(p.SampleRate)
+	s.engine.Sync(p)
+	return nil
+}
+
+// DetectForeign reports whether a path is a format that cannot hold every Wisp
+// field, so opening it should prompt a save-as rather than pretending it is a
+// native project.
+func DetectForeign(path string) bool {
+	switch strings.ToLower(filepath.Ext(path)) {
+	case model.Ext:
+		return false
+	}
+	return true
 }
 
 // Save writes the project, defaulting to Save As when unnamed.

@@ -244,54 +244,63 @@ func (a *App) loadDemo(id string) {
 	a.pianoClip = ""
 }
 
+// transport is the Logic-style control bar: a round transport cluster on the
+// left, a dark LCD showing bar|beat|tick, tempo, then the master meter.
 func (a *App) transport(c *ui.Context) {
 	s := a.S
 	e := s.Engine()
-	ui.Row(c).FillWidth().Height(66).Background(colPanel).Border(1, colLine).Padding(12, 0).
-		Gap(10).AlignItems(ui.Center).Children(func() {
-		a.transportButtons(c)
+	playing := e.Playing()
+	beat := e.Beat()
+	num := s.Project().TimeSigNum
+	bar := int(beat/float64(num)) + 1
+	beatInBar := int(beat)%num + 1
+	tick := int((beat - math.Floor(beat)) * 480)
+	secs := model.BeatToSeconds(beat, s.Project().BPM)
 
-		ui.Box(c).Height(28).Width(1).Background(colLine)
-
-		// Time readout.
-		beat := e.Beat()
-		bar := int(beat/float64(s.Project().TimeSigNum)) + 1
-		beatInBar := int(beat)%s.Project().TimeSigNum + 1
-		tick := int((beat - math.Floor(beat)) * 480)
-		ui.Column(c).Gap(0).Width(140).Shrink(0).Children(func() {
-			ui.Textf(c, "%03d · %d · %03d", bar, beatInBar, tick).FontSize(21).Bold()
-			ui.Text(c, "BAR · BEAT · TICK").FontSize(9).TextColor(colFaint)
+	ui.Row(c).FillWidth().Height(76).Background(colPanel).Border(1, colLine).Padding(14, 0).
+		Gap(14).AlignItems(ui.Center).Children(func() {
+		// Transport cluster.
+		ui.Row(c).Gap(8).AlignItems(ui.Center).Shrink(0).Children(func() {
+			a.circleButton(c, "⟲", 28, false, func() { s.Seek(0) })
+			a.circleButton(c, "■", 30, false, func() { s.Stop() })
+			if playing {
+				a.circleButton(c, "❚❚", 42, true, func() { s.Pause() })
+			} else {
+				a.circleButton(c, "▶", 42, false, func() { s.Play() })
+			}
+			a.circleButton(c, "●", 26, s.Project().Loop.Enabled, func() {
+				s.Project().Loop.Enabled = !s.Project().Loop.Enabled
+				s.Touch()
+			})
 		})
 
-		ui.Column(c).Gap(0).Width(80).Shrink(0).Children(func() {
-			secs := model.BeatToSeconds(beat, s.Project().BPM)
-			ui.Textf(c, "%02d:%05.2f", int(secs)/60, math.Mod(secs, 60)).FontSize(14).TextColor(colMuted)
-			ui.Text(c, "MIN · SEC").FontSize(9).TextColor(colFaint)
+		// LCD.
+		lcd := ui.Box(c).Width(238).Height(50).Radius(6).Shrink(0)
+		lcd.Draw(func(p *ui.Painter, r ui.Rect) {
+			p.Fill(r, colLCD, 6)
+			p.Stroke(r, colLine2, 6, 1)
+			p.Fill(ui.Rect{X: r.X + 1, Y: r.Y + 1, W: r.W - 2, H: 1}, withAlpha(ui.Hex("#ffffff"), 0.05), 0)
+			p.Text(r.X+14, r.Y+4, fmt.Sprintf("%03d   %d   %03d", bar, beatInBar, tick), 23, colLCDText)
+			p.Text(r.X+14, r.Y+32, fmt.Sprintf("%02d:%05.2f", int(secs)/60, math.Mod(secs, 60)), 11, colFaint)
+			p.Text(r.X+r.W-70, r.Y+32, fmt.Sprintf("%d/%d", num, s.Project().TimeSigDen), 11, colFaint)
+			p.Text(r.X+r.W-70, r.Y+6, "BAR BEAT TICK", 7, withAlpha(colLCDText, 0.45))
 		})
 
-		ui.Box(c).Height(28).Width(1).Background(colLine)
-
-		// Tempo stepper.
-		ui.Column(c).Gap(2).Width(112).Shrink(0).Children(func() {
-			ui.Row(c).Gap(5).AlignItems(ui.Center).Children(func() {
+		// Tempo.
+		ui.Column(c).Gap(3).Width(126).Shrink(0).Children(func() {
+			ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
 				a.roundButton(c, "−", func() { s.SetBPM(s.Project().BPM - 1) })
-				ui.Textf(c, "%.1f", s.Project().BPM).FontSize(17).Bold()
+				ui.Textf(c, "%.1f", s.Project().BPM).FontSize(18).Bold()
 				a.roundButton(c, "+", func() { s.SetBPM(s.Project().BPM + 1) })
 			})
 			ui.Text(c, "TEMPO").FontSize(9).TextColor(colFaint)
 		})
 
-		ui.Column(c).Gap(2).Width(52).Shrink(0).Children(func() {
-			ui.Textf(c, "%d/%d", s.Project().TimeSigNum, s.Project().TimeSigDen).FontSize(13).TextColor(colMuted)
-			ui.Text(c, "SIG").FontSize(9).TextColor(colFaint)
-		})
-
 		ui.Box(c).Grow(1).MinWidth(0)
 
-		// Master meter.
 		a.masterMeter(c)
 
-		ui.Box(c).Height(28).Width(1).Background(colLine)
+		ui.Box(c).Height(30).Width(1).Background(colLine)
 		a.pillButton(c, "LOOP", s.Project().Loop.Enabled, func() {
 			s.Project().Loop.Enabled = !s.Project().Loop.Enabled
 			s.Touch()
@@ -303,6 +312,29 @@ func (a *App) transport(c *ui.Context) {
 	})
 }
 
+// circleButton is the Logic transport puck: a flat disc that lights blue when
+// active.
+func (a *App) circleButton(c *ui.Context, glyph string, size float32, active bool, fn func()) {
+	el := ui.Box(c).Width(size).Height(size).Radius(size / 2)
+	hover := el.Hovered()
+	el.Draw(func(p *ui.Painter, r ui.Rect) {
+		bg := colPanel3
+		fg := colText
+		switch {
+		case active:
+			bg = colAccent
+			fg = ui.Hex("#ffffff")
+		case hover:
+			bg = colLine2
+		}
+		p.Fill(r, bg, size/2)
+		p.Stroke(r, withAlpha(ui.Hex("#000000"), 0.35), size/2, 1)
+		fs := size * 0.38
+		w := textWidth(glyph, fs)
+		p.Text(r.X+(r.W-w)/2, r.Y+(size-fs)/2-1, glyph, fs, fg)
+	}).Cursor(ui.CursorPointer)
+	el.OnClick(fn)
+}
 func (a *App) transportButtons(c *ui.Context) {
 	s := a.S
 	e := s.Engine()

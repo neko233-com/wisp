@@ -1,0 +1,22 @@
+{"id":"63df3810b7afb6b127ac3efe1e07b4b9","time":"2026-12-08T03:58:00.4121171Z","action":"proposed","change":"wisp-cli","details":"cli"}
+{"id":"8cad4554e0d4262247f7a17d26aa0beb","time":"2026-12-08T03:58:00.5443681Z","action":"proposed","change":"format-interop","details":"formats"}
+{"id":"d896d81774ecbaaa73b254356e7c825d","time":"2026-12-08T03:58:00.6698016Z","action":"proposed","change":"logic-ui","details":"ui"}
+{"id":"310459024aaabd38e32bc5f36300794a","time":"2026-12-08T03:58:00.793238Z","action":"proposed","change":"silent-subprocess","details":"runtime"}
+{"id":"9552944fd1390f337586e16c593abaf0","time":"2026-12-08T04:06:28.5813472Z","action":"evidence","change":"wisp-cli","details":"ev-001 log"}
+{"id":"18183822d68db4c0754f7c14616d3c05","time":"2026-12-08T04:06:28.7539348Z","action":"evidence","change":"wisp-cli","details":"ev-002 build"}
+{"id":"a7a0a6d8ab8313292ab5d44dfa32cb08","time":"2026-12-08T04:06:29.0115861Z","action":"evidence","change":"format-interop","details":"ev-001 log"}
+{"id":"b32b39bf262ce717e776a0b81b25913e","time":"2026-12-08T04:06:29.1824393Z","action":"evidence","change":"silent-subprocess","details":"ev-001 log"}
+{"id":"fe5931e8b0610e2a11106f50fd961286","time":"2026-12-08T04:06:29.4204693Z","action":"evidence","change":"logic-ui","details":"ev-001 screenshot"}
+{"id":"e057225c2f754d07fd9bfd0c3eea982c","time":"2026-12-08T04:06:29.6436245Z","action":"evidence","change":"logic-ui","details":"ev-002 screenshot"}
+{"id":"3f13dbf2e62d5d08b499a55162bb76ca","time":"2026-12-08T04:06:59.0164008Z","action":"evidence","change":"wisp-cli","details":"ev-003 audio"}
+{"id":"89fe7cbca4f6df2fc9146c1f80bd24c3","time":"2026-12-08T04:06:59.1709324Z","action":"evidence","change":"format-interop","details":"ev-002 audio"}
+{"id":"cb86a4846c59db1b95b9c719835fdff4","time":"2026-12-08T04:06:59.4273788Z","action":"evidence","change":"logic-ui","details":"ev-003 audio"}
+{"id":"52b3a90f001004f056f5f95a0dacfe5c","time":"2026-12-08T04:06:59.6094211Z","action":"evidence","change":"silent-subprocess","details":"ev-002 audio"}
+{"id":"260305c48fcc3465ed05dd31827fc530","time":"2026-12-08T04:06:59.8325358Z","action":"evidence","change":"logic-ui","details":"ev-004 log"}
+{"id":"817e82298e7b059cd901b012c28cca0c","time":"2026-12-08T04:07:04.1720111Z","action":"archived","change":"silent-subprocess","agent":"wisp-dev","details":"2026-12-08-silent-subprocess"}
+{"id":"4880e30d70bd849ee5b94d14ec2e3ea3","time":"2026-12-08T04:07:04.4057139Z","action":"archived","change":"format-interop","agent":"wisp-dev","details":"2026-12-08-format-interop"}
+{"id":"a491bec4a81fece406fcfed1997ab3b3","time":"2026-12-08T04:07:04.6092783Z","action":"archived","change":"wisp-cli","agent":"wisp-dev","details":"2026-12-08-wisp-cli"}
+{"id":"e6bba7a09744cd1a39127e2805a814c0","time":"2026-12-08T04:07:04.8145094Z","action":"archived","change":"logic-ui","agent":"wisp-dev","details":"2026-12-08-logic-ui"}
+{"id":"fb020cc899d0be09a8eb74ff39d9483f","time":"2026-12-08T04:08:37.5310742Z","action":"proposed","change":"release-0.4.0","details":"release"}
+{"id":"0b30aac972e69e819a4e3eea1e0363a2","time":"2026-12-08T04:08:54.7181308Z","action":"evidence","change":"release-0.4.0","details":"ev-001 audio"}
+{"id":"a2309c0f33145cfc632ddd43b55e468f","time":"2026-12-08T04:08:54.948991Z","action":"evidence","change":"release-0.4.0","details":"ev-002 log"}

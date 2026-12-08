@@ -1,0 +1,40 @@
+{
+  "items": [
+    {
+      "id": "ev-001",
+      "type": "screenshot",
+      "path": "evidence/001.png",
+      "original_name": "preview.png",
+      "sha256": "1f229920893082f9e5595e95a5cf8904c911e982ddda897c2d4976d4db0f4043",
+      "description": "Arrange view: Logic-style transport, LCD, striped track headers",
+      "added_at": "2026-12-08T04:06:29.2909267Z"
+    },
+    {
+      "id": "ev-002",
+      "type": "screenshot",
+      "path": "evidence/002.png",
+      "original_name": "preview-mixer.png",
+      "sha256": "2d79b337c6d93a2583ea117cc046aae0e73513fc0afe2a45d29b30a7726cd94a",
+      "description": "Mixer: recessed faders with dB marks, twin meters",
+      "added_at": "2026-12-08T04:06:29.5562066Z"
+    },
+    {
+      "id": "ev-003",
+      "type": "audio",
+      "path": "evidence/003.wav",
+      "original_name": "bounce-proof.wav",
+      "sha256": "37b97b70bcae2a28c71f4a60161c2815ce3d6c879ecd8cf819dab4121ae94ac7",
+      "description": "Bounced from an imported RPP via wisp render: 8.0s of audible audio, proves import-\u003eengine-\u003ewav",
+      "added_at": "2026-12-08T04:06:59.3005666Z"
+    },
+    {
+      "id": "ev-004",
+      "type": "log",
+      "path": "evidence/004.log",
+      "original_name": "ui-checks.log",
+      "sha256": "5353a27b2d1798160fa263c2d6e6847354a6018416bcd3c05a03ebb42239f0ad",
+      "description": "tools/preview regenerated both screenshots; mygo vet clean",
+      "added_at": "2026-12-08T04:06:59.7271901Z"
+    }
+  ]
+}

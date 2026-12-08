@@ -1,0 +1,12 @@
+{
+  "id": "wisp-cli",
+  "capability": "cli",
+  "profile": "audio",
+  "visual": false,
+  "full": true,
+  "stream": "cli",
+  "scope": [
+    "cmd/wisp/**;internal/cli/**"
+  ],
+  "created_at": "2026-12-08T03:58:00.3697426Z"
+}

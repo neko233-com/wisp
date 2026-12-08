@@ -171,11 +171,11 @@ func (a *App) drawChannel(p *ui.Painter, r ui.Rect, t *model.Track) {
 	cx := panR.X + panR.W/2 + float32(t.Pan)*panR.W/2
 	p.Fill(ui.Rect{X: cx - 2, Y: panR.Y - 3, W: 4, H: 10}, col, 2)
 
-	// Fader and meters.
+	// Fader down the middle, stereo meters on the right rail.
 	top := r.Y + 76
-	bottom := r.Y + r.H - 96
-	if bottom-top < 60 {
-		bottom = top + 60
+	bottom := r.Y + r.H - 100
+	if bottom-top < 90 {
+		bottom = top + 90
 	}
 	faderH := bottom - top
 	label := "C"
@@ -186,29 +186,29 @@ func (a *App) drawChannel(p *ui.Painter, r ui.Rect, t *model.Track) {
 	}
 	drawText(p, r.X+r.W-10-textWidth(label, 8), r.Y+64, label, 8, colFaint)
 
-	// Scale ticks at 0, -6, -12, -24 dB.
-	for _, frac := range []float32{0.8, 0.66, 0.5, 0.3} {
-		y := top + (1-frac)*faderH
-		p.Fill(ui.Rect{X: r.X + 6, Y: y, W: 5, H: 1}, colLine, 0)
-		p.Fill(ui.Rect{X: r.X + r.W - 11, Y: y, W: 5, H: 1}, colLine, 0)
+	// Scale ticks and dB marks to the left of the fader.
+	for _, tick := range []struct {
+		frac float32
+		text string
+	}{{0.8, "0"}, {0.66, "-6"}, {0.5, "-12"}, {0.3, "-24"}} {
+		y := top + (1-tick.frac)*faderH
+		p.Fill(ui.Rect{X: r.X + 14, Y: y, W: 12, H: 1}, colLine, 0)
+		drawText(p, r.X+28, y-4, tick.text, 8, colFaint)
 	}
 
-	slot := ui.Rect{X: r.X + r.W/2 - 5, Y: top, W: 10, H: faderH}
-	p.Fill(slot, colPanel, 5)
-	frac := float32(t.Volume / 1.5)
-	if frac > 1 {
-		frac = 1
-	}
-	knobY := top + (1-frac)*(faderH-24)
-	p.Fill(ui.Rect{X: r.X + 8, Y: knobY + 3, W: r.W - 16, H: 18}, withAlpha(colBg, 0.55), 4)
-	knob := ui.Rect{X: r.X + 8, Y: knobY, W: r.W - 16, H: 24}
-	p.Fill(knob, colLine2, 4)
-	p.Stroke(knob, col, 4, 1)
-	p.Fill(ui.Rect{X: knob.X + 4, Y: knob.Y + 11, W: knob.W - 8, H: 2}, withAlpha(col, 1), 1)
+	slotX := r.X + r.W/2 - 38
+	p.Fill(ui.Rect{X: slotX, Y: top, W: 6, H: faderH}, ui.Hex("#0d0d0d"), 3)
+	p.Stroke(ui.Rect{X: slotX, Y: top, W: 6, H: faderH}, withAlpha(ui.Hex("#ffffff"), 0.06), 3, 1)
+	frac := clamp01(float32(t.Volume / 1.5))
+	knobY := top + (1-frac)*(faderH-18)
+	knob := ui.Rect{X: slotX - 15, Y: knobY, W: 36, H: 18}
+	p.Fill(knob, colLine2, 3)
+	p.Stroke(knob, withAlpha(ui.Hex("#000000"), 0.55), 3, 1)
+	p.Fill(ui.Rect{X: knob.X + 7, Y: knob.Y + 8, W: knob.W - 14, H: 2}, col, 1)
 
 	for i, v := range []float32{lvl, lvlR} {
-		mx := r.X + 12 + float32(i)*(r.W-24)
-		p.Fill(ui.Rect{X: mx, Y: top, W: 6, H: faderH}, colPanel, 3)
+		mx := r.X + r.W - 26 + float32(i)*9
+		p.Fill(ui.Rect{X: mx, Y: top, W: 7, H: faderH}, ui.Hex("#0d0d0d"), 2)
 		h := faderH * clamp01(v*1.35)
 		if h > 0 {
 			lc := colOK
@@ -217,8 +217,8 @@ func (a *App) drawChannel(p *ui.Painter, r ui.Rect, t *model.Track) {
 			} else if v > 0.7 {
 				lc = colWarn
 			}
-			p.Fill(ui.Rect{X: mx, Y: top + faderH - h, W: 6, H: h}, lc, 3)
-			p.Fill(ui.Rect{X: mx, Y: top + faderH - h, W: 6, H: 2}, colText, 1)
+			p.Fill(ui.Rect{X: mx, Y: top + faderH - h, W: 7, H: h}, lc, 2)
+			p.Fill(ui.Rect{X: mx, Y: top + faderH - h, W: 7, H: 2}, colText, 1)
 		}
 	}
 
@@ -261,18 +261,18 @@ func (a *App) drawMasterChannel(p *ui.Painter, r ui.Rect) {
 	drawText(p, r.X+r.W-10-textWidth(db, 9), r.Y+31, db, 9, colMuted)
 
 	top := r.Y + 76
-	bottom := r.Y + r.H - 96
+	bottom := r.Y + r.H - 100
 	h := bottom - top
 	if h < 60 {
 		h = 60
 	}
 	for i, v := range []float32{l, rr} {
-		bx := r.X + 14 + float32(i)*32
-		p.Fill(ui.Rect{X: bx, Y: top, W: 26, H: h}, colPanel, 5)
+		bx := r.X + 30 + float32(i)*14
+		p.Fill(ui.Rect{X: bx, Y: top, W: 10, H: h}, ui.Hex("#0d0d0d"), 2)
 		hh := h * clamp01(v*1.35)
 		if hh > 0 {
-			p.Fill(ui.Rect{X: bx, Y: top + h - hh, W: 26, H: hh}, col, 5)
-			p.Fill(ui.Rect{X: bx, Y: top + h - hh, W: 26, H: 2}, colText, 1)
+			p.Fill(ui.Rect{X: bx, Y: top + h - hh, W: 10, H: hh}, col, 2)
+			p.Fill(ui.Rect{X: bx, Y: top + h - hh, W: 10, H: 2}, colText, 1)
 		}
 	}
 	drawText(p, r.X+10, bottom+8, "0.0 dB", 9.5, colMuted)

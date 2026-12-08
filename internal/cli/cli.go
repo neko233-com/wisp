@@ -1,0 +1,393 @@
+// Package cli implements the `wisp` command line: project inspection, command
+// execution, offline render, import and DAW-format conversion, all headless.
+package cli
+
+import (
+	"encoding/json"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+
+	"github.com/neko233-com/wisp/internal/demo"
+	"github.com/neko233-com/wisp/internal/formats"
+	"github.com/neko233-com/wisp/internal/model"
+	"github.com/neko233-com/wisp/internal/plugins"
+	"github.com/neko233-com/wisp/internal/session"
+)
+
+// Version is the CLI and app version.
+const Version = "0.4.0"
+
+const usage = `wisp — agent-native audio workstation CLI
+
+usage:
+  wisp version
+  wisp new <name.wisp> [--bpm 120] [--tracks 2]
+  wisp demo list
+  wisp demo <id> [-o <name.wisp>]
+  wisp state <project.wisp> [--json]
+  wisp exec <project.wisp> <command> [--arg key=value ...] [--args '<json>'] [--save]
+  wisp render <project.wisp> [-o out.wav] [--from beat] [--to beat]
+  wisp import <audio.wav> <project.wisp> [--track <name>]
+  wisp convert <input> <output.wisp|output.wav|output.mid|output.rpp>
+  wisp plugins [--dir <folder>] [--json]
+
+formats: .wisp (native), .rpp (Reaper), .mid/.midi (SMF), .als (Ableton),
+         .wav/.aiff (audio import)
+
+commands accept the same names as the GUI console and the agent bridge, e.g.
+  wisp exec song.wisp bpm.set --arg bpm=128 --save
+  wisp exec song.wisp track.add --arg name=Bass --arg kind=midi --save
+  wisp exec song.wisp state
+`
+
+// Run is the process entry point; it returns the exit code.
+func Run(args []string) int {
+	return RunIO(args, os.Stdout, os.Stderr)
+}
+
+// RunIO runs with explicit streams so tests can capture output.
+func RunIO(args []string, out, errw io.Writer) int {
+	if len(args) == 0 {
+		fmt.Fprint(errw, usage)
+		return 2
+	}
+	cmd := args[0]
+	rest := args[1:]
+	switch cmd {
+	case "help", "-h", "--help":
+		fmt.Fprint(out, usage)
+		return 0
+	case "version", "-v", "--version":
+		fmt.Fprintf(out, "wisp %s\n", Version)
+		return 0
+	case "new":
+		return cmdNew(rest, out, errw)
+	case "demo", "demos":
+		return cmdDemo(rest, out, errw)
+	case "state":
+		return cmdState(rest, out, errw)
+	case "exec":
+		return cmdExec(rest, out, errw)
+	case "render":
+		return cmdRender(rest, out, errw)
+	case "import":
+		return cmdImport(rest, out, errw)
+	case "convert":
+		return cmdConvert(rest, out, errw)
+	case "plugins":
+		return cmdPlugins(rest, out, errw)
+	default:
+		fmt.Fprintf(errw, "wisp: unknown command %q\n\n%s", cmd, usage)
+		return 2
+	}
+}
+
+func cmdNew(args []string, out, errw io.Writer) int {
+	if len(args) == 0 {
+		fmt.Fprintln(errw, "wisp new: project path required")
+		return 2
+	}
+	path := args[0]
+	bpm := 120.0
+	for i := 1; i < len(args); i++ {
+		switch args[i] {
+		case "--bpm":
+			if i+1 < len(args) {
+				i++
+				if v, err := strconv.ParseFloat(args[i], 64); err == nil {
+					bpm = v
+				}
+			}
+		}
+	}
+	p := model.NewProject(strings.TrimSuffix(filepath.Base(path), model.Ext))
+	p.BPM = bpm
+	path = model.EnsureExt(path)
+	if err := model.Save(path, p); err != nil {
+		fmt.Fprintf(errw, "wisp new: %v\n", err)
+		return 1
+	}
+	fmt.Fprintf(out, "created %s (%.0f BPM)\n", path, bpm)
+	return 0
+}
+
+func cmdDemo(args []string, out, errw io.Writer) int {
+	if len(args) == 0 || args[0] == "list" {
+		for _, d := range demo.All() {
+			fmt.Fprintf(out, "%-16s %3.0f BPM  %d bars  %s\n", d.ID, d.BPM, d.Bars, d.Description)
+		}
+		return 0
+	}
+	id := args[0]
+	p, ok := demo.ByID(id)
+	if !ok {
+		fmt.Fprintf(errw, "wisp demo: no demo %q\n", id)
+		return 1
+	}
+	target := id + model.Ext
+	for i := 1; i < len(args); i++ {
+		if (args[i] == "-o" || args[i] == "--out") && i+1 < len(args) {
+			target = args[i+1]
+			i++
+		}
+	}
+	target = model.EnsureExt(target)
+	if err := model.Save(target, p); err != nil {
+		fmt.Fprintf(errw, "wisp demo: %v\n", err)
+		return 1
+	}
+	fmt.Fprintf(out, "wrote %s\n", target)
+	return 0
+}
+
+func openSession(path string) (*session.Session, error) {
+	reg := plugins.NewRegistry()
+	reg.Scan(plugins.PluginRoot())
+	s := session.New(reg)
+	if err := s.Open(path); err != nil {
+		return nil, err
+	}
+	return s, nil
+}
+
+func cmdState(args []string, out, errw io.Writer) int {
+	if len(args) == 0 {
+		fmt.Fprintln(errw, "wisp state: project path required")
+		return 2
+	}
+	s, err := openSession(args[0])
+	if err != nil {
+		fmt.Fprintf(errw, "wisp state: %v\n", err)
+		return 1
+	}
+	text, err := s.ExecLocal("state", nil)
+	if err != nil {
+		fmt.Fprintf(errw, "wisp state: %v\n", err)
+		return 1
+	}
+	fmt.Fprintln(out, text)
+	return 0
+}
+
+func cmdExec(args []string, out, errw io.Writer) int {
+	if len(args) < 2 {
+		fmt.Fprintln(errw, "wisp exec: need <project.wisp> <command>")
+		return 2
+	}
+	path, name := args[0], args[1]
+	kv := map[string]any{}
+	save := false
+	for i := 2; i < len(args); i++ {
+		switch args[i] {
+		case "--arg", "-a":
+			if i+1 < len(args) {
+				i++
+				k, v, ok := strings.Cut(args[i], "=")
+				if !ok {
+					fmt.Fprintf(errw, "wisp exec: --arg wants key=value, got %q\n", args[i])
+					return 2
+				}
+				kv[k] = coerce(v)
+			}
+		case "--args":
+			if i+1 < len(args) {
+				i++
+				var m map[string]any
+				if err := json.Unmarshal([]byte(args[i]), &m); err != nil {
+					fmt.Fprintf(errw, "wisp exec: bad --args json: %v\n", err)
+					return 2
+				}
+				for k, v := range m {
+					kv[k] = v
+				}
+			}
+		case "--save":
+			save = true
+		}
+	}
+	s, err := openSession(path)
+	if err != nil {
+		fmt.Fprintf(errw, "wisp exec: %v\n", err)
+		return 1
+	}
+	result, err := s.ExecLocal(name, kv)
+	if err != nil {
+		fmt.Fprintf(errw, "wisp exec: %v\n", err)
+		return 1
+	}
+	if result != "" {
+		fmt.Fprintln(out, result)
+	}
+	if save {
+		if _, err := s.SaveAs(path); err != nil {
+			fmt.Fprintf(errw, "wisp exec: save: %v\n", err)
+			return 1
+		}
+	}
+	return 0
+}
+
+// coerce turns "128", "0.8", "true" into typed JSON values, else keeps text.
+func coerce(v string) any {
+	if v == "true" {
+		return true
+	}
+	if v == "false" {
+		return false
+	}
+	if n, err := strconv.ParseFloat(v, 64); err == nil {
+		return n
+	}
+	return v
+}
+
+func cmdRender(args []string, out, errw io.Writer) int {
+	if len(args) == 0 {
+		fmt.Fprintln(errw, "wisp render: project path required")
+		return 2
+	}
+	path := args[0]
+	target := strings.TrimSuffix(filepath.Base(path), model.Ext) + ".wav"
+	for i := 1; i < len(args); i++ {
+		if (args[i] == "-o" || args[i] == "--out") && i+1 < len(args) {
+			target = args[i+1]
+			i++
+		}
+	}
+	s, err := openSession(path)
+	if err != nil {
+		fmt.Fprintf(errw, "wisp render: %v\n", err)
+		return 1
+	}
+	sec, err := s.Export(target)
+	if err != nil {
+		fmt.Fprintf(errw, "wisp render: %v\n", err)
+		return 1
+	}
+	info, _ := os.Stat(target)
+	mb := 0.01
+	if info != nil {
+		mb = float64(info.Size()) / (1024 * 1024)
+	}
+	fmt.Fprintf(out, "rendered %s  %.1fs  %.2f MB\n", target, sec, mb)
+	return 0
+}
+
+func cmdImport(args []string, out, errw io.Writer) int {
+	if len(args) < 2 {
+		fmt.Fprintln(errw, "wisp import: need <audio> <project.wisp>")
+		return 2
+	}
+	audio, proj := args[0], args[1]
+	track := ""
+	for i := 2; i < len(args); i++ {
+		if args[i] == "--track" && i+1 < len(args) {
+			track = args[i+1]
+			i++
+		}
+	}
+	s, err := openSession(proj)
+	if err != nil {
+		fmt.Fprintf(errw, "wisp import: %v\n", err)
+		return 1
+	}
+	if err := s.ImportAudio(audio, track); err != nil {
+		fmt.Fprintf(errw, "wisp import: %v\n", err)
+		return 1
+	}
+	if _, err := s.SaveAs(proj); err != nil {
+		fmt.Fprintf(errw, "wisp import: save: %v\n", err)
+		return 1
+	}
+	fmt.Fprintf(out, "imported %s into %s\n", filepath.Base(audio), proj)
+	return 0
+}
+
+func cmdConvert(args []string, out, errw io.Writer) int {
+	if len(args) < 2 {
+		fmt.Fprintln(errw, "wisp convert: need <input> <output>")
+		return 2
+	}
+	src, dst := args[0], args[1]
+	p, err := formats.Import(src)
+	if err != nil {
+		fmt.Fprintf(errw, "wisp convert: %v\n", err)
+		return 1
+	}
+	if strings.EqualFold(filepath.Ext(dst), ".wav") {
+		reg := plugins.NewRegistry()
+		reg.Scan(plugins.PluginRoot())
+		sec, err := renderProject(p, reg, dst)
+		if err != nil {
+			fmt.Fprintf(errw, "wisp convert: %v\n", err)
+			return 1
+		}
+		fmt.Fprintf(out, "converted %s → %s (%.1fs)\n", filepath.Base(src), dst, sec)
+		return 0
+	}
+	if err := formats.Export(p, dst); err != nil {
+		fmt.Fprintf(errw, "wisp convert: %v\n", err)
+		return 1
+	}
+	fmt.Fprintf(out, "converted %s → %s (%d tracks)\n", filepath.Base(src), dst, len(p.Tracks))
+	return 0
+}
+
+func cmdPlugins(args []string, out, errw io.Writer) int {
+	dir := ""
+	asJSON := false
+	for i := 0; i < len(args); i++ {
+		switch args[i] {
+		case "--dir":
+			if i+1 < len(args) {
+				dir = args[i+1]
+				i++
+			}
+		case "--json":
+			asJSON = true
+		}
+	}
+	if dir == "" {
+		dir = plugins.PluginRoot()
+	}
+	reg := plugins.NewRegistry()
+	reg.Scan(dir)
+	if asJSON {
+		type row struct {
+			ID     string `json:"id"`
+			Name   string `json:"name"`
+			Kind   string `json:"kind"`
+			Source string `json:"source"`
+		}
+		rows := []row{}
+		for _, d := range reg.List("") {
+			rows = append(rows, row{d.Info.ID, d.Info.Name, string(d.Info.Kind), d.Source})
+		}
+		blob, _ := json.MarshalIndent(map[string]any{"dir": dir, "plugins": rows, "errors": reg.Errors()}, "", "  ")
+		fmt.Fprintln(out, string(blob))
+		return 0
+	}
+	fmt.Fprintf(out, "%s\n", dir)
+	for _, d := range reg.List("") {
+		fmt.Fprintf(out, "  %-18s %-10s %s (%s)\n", d.Info.ID, d.Info.Name, d.Source, d.Info.Version)
+	}
+	for _, e := range reg.Errors() {
+		fmt.Fprintf(errw, "  ! %s: %s\n", e.Path, e.Err)
+	}
+	return 0
+}
+
+// renderProject renders a project with a fresh engine, without a session.
+func renderProject(p *model.Project, reg *plugins.Registry, dst string) (float64, error) {
+	s := session.New(reg)
+	// Replacing the session project keeps engine setup and loop handling in one
+	// place instead of duplicating it in the CLI.
+	if err := s.OpenProject(p); err != nil {
+		return 0, err
+	}
+	return s.Export(dst)
+}

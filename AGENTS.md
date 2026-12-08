@@ -16,6 +16,27 @@ equal: if you add a feature for one, add the command for the other.
   snapshot: call `PushUndo` once per user intent, not once per field.
 - `main.go` only assembles: registry → session → agent bridge → window.
 
+## Platform
+
+- Verified target is **Windows amd64** only. Never ship or test a 32-bit build
+  (`GOARCH=386`); it is out of scope.
+- The UI must stay platform neutral: no macOS-only chrome or window effects.
+- Every child process goes through `hideWindow` (`internal/plugins/proc_*.go`).
+  A spawn that can flash a console window is a bug, not a cosmetic issue.
+
+## Surfaces
+
+Three surfaces must stay equal: the window, the HTTP bridge, and `wisp exec`.
+A new `session` command is reachable from all three automatically; a new
+top-level need (open, render, convert, list) also needs a `internal/cli`
+subcommand and a line in the usage text.
+
+## Formats
+
+All project I/O goes through `internal/formats` (`Detect`, `Import`, `Export`).
+Do not add a second parser path in `session` or the CLI. Keep unsupported
+exports explicit errors rather than writing a file that looks valid.
+
 ## Audio rules
 
 - Never allocate, lock, or block in `gtrack.render` / `inst.Render`.
@@ -41,6 +62,12 @@ to make a MyGo UI misbehave. For visual changes, regenerate the screenshots:
 go run ./tools/preview     # preview.png, preview-mixer.png
 ```
 
+Packaging also builds the agent CLI beside the GUI:
+
+```bash
+pwsh tools/package.ps1     # build/windows-amd64/{Wisp.exe,wisp.exe,plugins,demos}
+```
+
 ## Plugins
 
 `plugins/<id>/plugin.json` is the contract. Shared libraries export the flat C
@@ -55,3 +82,26 @@ folder scan (`Registry.Scan`) the single discovery point.
 - UI colors come from `internal/view/theme.go`; do not hardcode hex outside it
   except for color chips and track colors.
 - Numbers in the UI use one decimal where the value is tempo or volume.
+
+<!-- OAR:BEGIN managed by `oar sync`; edits inside this block will be replaced -->
+# OpenAgentRule
+
+This repository uses OpenAgentRule for specification-driven development. The same managed block is written to every supported agent entry file, so Codex, Claude Code, OpenCode, WorkBuddy/CodeBuddy, Trae, Cursor, Copilot, Gemini, Windsurf, and Aider follow one rule set.
+
+1. Read `agent-rule/project.json` to resolve the localized `specs`, `changes`, and `archive` directories. Never rename them ad hoc.
+2. Default to the fast path: `oar start <change-id> --capability <name>` creates only tasks and a spec delta. Use `--full` for complex, cross-module, or high-risk work that genuinely needs proposal/design documents.
+3. Write the smallest useful requirement delta. Names are merge keys; scenarios and MUST/SHALL are guidance, not a gate. Keep `stream`, `depends_on`, and `scope` explicit for parallel work, and run `oar graph` before parallel edits.
+4. Claim tasks only when parallel ownership matters. After real verification, run `oar done <change-id>` to validate, complete remaining tasks, and archive in one step; use `oar validate` and `oar archive` separately when review requires checkpoints.
+5. Evidence follows the domain pack: screenshots/videos/renders for visual work, logs/builds for execution proof, audio/model/document where applicable. Never invent verification. Run `oar sync --check` before handoff and preserve content outside the OAR markers.
+
+Useful commands:
+
+```bash
+oar start <change-id> --capability <name>
+oar context <change-id> --task <task-id>
+oar graph --strict
+oar done <change-id>
+oar status
+oar doctor
+```
+<!-- OAR:END -->

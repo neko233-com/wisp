@@ -66,6 +66,7 @@ func (p *execProc) start() error {
 	}
 	cmd := exec.Command(p.cmdline[0], p.cmdline[1:]...)
 	cmd.Dir = p.dir
+	hideWindow(cmd)
 	in, err := cmd.StdinPipe()
 	if err != nil {
 		return err

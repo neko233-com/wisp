@@ -1,0 +1,12 @@
+=== RUN   TestImportRPP
+--- PASS: TestImportRPP (0.02s)
+=== RUN   TestRPPRoundTrip
+--- PASS: TestRPPRoundTrip (0.01s)
+=== RUN   TestSMFRoundTrip
+--- PASS: TestSMFRoundTrip (0.01s)
+=== RUN   TestImportALS
+--- PASS: TestImportALS (0.02s)
+=== RUN   TestUnsupported
+--- PASS: TestUnsupported (0.00s)
+PASS
+ok  	github.com/neko233-com/wisp/internal/formats	(cached)

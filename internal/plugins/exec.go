@@ -146,7 +146,10 @@ func (p *execProc) Prepare(sr int) {
 	params := make(map[string]any, len(p.params)+1)
 	params["sampleRate"] = sr
 	params["params"] = p.params
-	if _, err := p.call("init", params, 3*time.Second); err != nil {
+	// init is off the audio thread: a cold python start on a loaded CI runner
+	// takes seconds. A 3 s budget flaked on windows-latest; the real-time
+	// budget lives in Process, not here.
+	if _, err := p.call("init", params, 10*time.Second); err != nil {
 		p.err = err
 	}
 }

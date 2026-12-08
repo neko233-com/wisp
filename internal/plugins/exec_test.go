@@ -27,7 +27,7 @@ func TestExecPluginScan(t *testing.T) {
 	proc.Process(buf, 512, Context{SampleRate: 48000, BPM: 124, Frames: 512})
 	t.Logf("first=%v last=%v", buf[0], buf[len(buf)-1])
 	if buf[0] == 0.4 {
-		t.Fatalf("plugin did not process audio")
+		t.Fatalf("plugin did not process audio; registry errors=%v", r.Errors())
 	}
 }
 

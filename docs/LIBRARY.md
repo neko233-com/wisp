@@ -7,7 +7,7 @@ no vendored audio in the installer, no network at startup.
 
 ## Why out of tree
 
-- The installer stays 4.40 MB instead of tens of MB, and a user who does not want
+- The installer stays 4.60 MB instead of tens of MB, and a user who does not want
   samples downloads nothing.
 - The library can version independently (new packs weekly) without a Wisp release.
 - Packs are data, not code: a broken pack cannot break the app.

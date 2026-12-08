@@ -1,0 +1,18 @@
+{
+  "target": "https://wisp.neko233.com/",
+  "rows": 3,
+  "labels": [
+    "Windows installer",
+    "Portable zip",
+    "Agent CLI"
+  ],
+  "links": [
+    "download/wisp-setup-0.4.0-amd64.exe",
+    "download/wisp-0.4.0-win64-portable.zip",
+    "download/wisp.exe"
+  ],
+  "status": "最快：Cloudflare CDN · 422 ms",
+  "hero": "4.58 MB",
+  "audio": 3
+}
+site-audit OK

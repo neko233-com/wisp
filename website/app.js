@@ -35,7 +35,7 @@
       const timer = setTimeout(() => {
         ctrl.abort();
         resolve({ ok: false, ms: 15000 });
-      }, 8000);
+      }, 6000);
 
       fetch(url, {
         method: "GET",
@@ -174,6 +174,15 @@
   }
 
   function updateStatus() {
+    // Before the first probe returns there is no verdict yet; keep the list
+    // usable and say we are still measuring.
+    if (!Object.keys(results).length) {
+      el.status.textContent = "正在测速…";
+      el.status.className = "probe";
+      el.note.textContent =
+        "下载链接已经可用（默认指向 GitHub Releases）；测速完成后会自动切到最快的源。";
+      return;
+    }
     const best = chosen || bestSource();
     if (!best) {
       el.status.textContent = "未测到可用源，已回退 GitHub";
@@ -208,6 +217,14 @@
   async function run(force) {
     try {
       if (!manifest) manifest = await loadManifest();
+      // The hero repeats the installer size; sources.json is the only place it
+      // is written, so read it instead of trusting a hard-coded number.
+      const heroSize = document.getElementById("hero-size");
+      if (heroSize && manifest.files.setup) heroSize.textContent = manifest.files.setup.size;
+      // Paint the list before measuring: a blank download area while the probe
+      // runs looks broken, and the default source is always a working link.
+      renderPicker();
+      render();
       await probeAll(force);
       renderPicker();
       render();

@@ -38,7 +38,7 @@ the fastest reachable one, falling back to GitHub Releases when none is reachabl
 - **THEN** exactly one probe is issued per source, it requests at most 64 KB with
   a range header, breaks the read as soon as the budget is met (even when the
   server ignores the range and answers 200 with the whole file), and gives up
-  after 8 s
+  after 6 s
 
 #### Scenario: A dead mirror never wins
 
@@ -52,3 +52,32 @@ the fastest reachable one, falling back to GitHub Releases when none is reachabl
 - **THEN** the measurement is cached in `sessionStorage` for 30 minutes, the
   selector shows which source is fastest, and the chosen link points at that
   source's URL for the selected file
+
+#### Scenario: The list is usable before the probe returns
+
+- **WHEN** the manifest has loaded but no probe has settled yet
+- **THEN** the three download rows are already rendered with working links, and
+  the status line says 正在测速… instead of an empty area
+
+### Requirement: The published page is verified, not eyeballed
+
+`node tools/site-audit.mjs <url>` MUST drive a headless browser, wait for the
+probe to settle, and fail when the page did not reach the state a user sees.
+A screenshot taken at load time is not evidence.
+
+#### Scenario: Audit passes on the live site
+
+- **WHEN** the audit runs against `https://wisp.neko233.com/`
+- **THEN** it reports three rows with non-empty links, a settled status line
+  naming the fastest source, the hero size matching `sources.json`, three demo
+  players, and exits 0
+
+#### Scenario: Audit catches a broken page
+
+- **WHEN** the list is empty, a link is empty, or the status never settles
+- **THEN** the audit prints the failing condition and exits 1
+
+#### Scenario: Screenshot shows the settled page
+
+- **WHEN** `--shot <path>` is given
+- **THEN** the full page is captured after the probe settled, at 1440 px wide

@@ -1,0 +1,31 @@
+{
+  "items": [
+    {
+      "id": "ev-001",
+      "type": "log",
+      "path": "evidence/001.log",
+      "original_name": "site-audit.log",
+      "sha256": "3767db366ca0f2b279fbddb0d1ebc14d051d8b838b2edf1c2b3c51d045249929",
+      "description": "headless CDP audit of https://wisp.neko233.com: 3 rows, links present, 最快：Cloudflare CDN settled, hero 4.58 MB, 3 demo players",
+      "added_at": "2026-12-08T08:08:10.0021234Z"
+    },
+    {
+      "id": "ev-002",
+      "type": "screenshot",
+      "path": "evidence/002.png",
+      "original_name": "site-home-full.png",
+      "sha256": "c552535e6a063ad6287ad91a3f6ed1413f472354ef5cbeb0f133b4a3ad79ab8e",
+      "description": "full page at 1440 px after the probe settled: download rows on one line, demo players, formats table",
+      "added_at": "2026-12-08T08:08:10.3294996Z"
+    },
+    {
+      "id": "ev-003",
+      "type": "audio",
+      "path": "evidence/003.wav",
+      "original_name": "demo-cinematic-drift.wav",
+      "sha256": "f5188505ca89864943b5e963c9d7c684429574c3bc173efa0d7828baa7a2d8d7",
+      "description": "14s excerpt of Cinematic Drift served by the same site build that the audit passed against",
+      "added_at": "2026-12-08T08:08:10.6063806Z"
+    }
+  ]
+}

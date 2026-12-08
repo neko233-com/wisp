@@ -1,0 +1,16 @@
+
+  MyGo!!!!! v0.11.1  build
+
+  o Compiling windows/amd64
+  √ Compiled windows/amd64  4.3s
+  o Creating wisp-setup-0.4.0-amd64.exe
+  √ Created wisp-setup-0.4.0-amd64.exe  7.3s
+  i Copied 1 resources next to the executable
+
+  √ Built Wisp 0.4.0 in 15.6s
+
+    build/windows-amd64/
+      Wisp.exe                      13.8 MB
+      wisp-setup-0.4.0-amd64.exe     4.6 MB
+
+staged wisp.exe, plugins and demos into build/windows-amd64

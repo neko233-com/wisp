@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/neko233-com/wisp/internal/demo"
+	"github.com/neko233-com/wisp/internal/library"
 	"github.com/neko233-com/wisp/internal/model"
 	"github.com/neko233-com/wisp/internal/plugins"
 	"github.com/neko233-com/wisp/internal/sound"
@@ -183,6 +184,22 @@ func (s *Session) exec(name string, args map[string]any) (string, error) {
 		s.reg.Scan(plugins.PluginRoot())
 		s.Logf("system", "Scanned plugins: %d loaded, %d failed", len(s.reg.List("")), len(s.reg.Errors()))
 		return s.pluginsJSON(), nil
+	case "library.list":
+		packs, err := library.Local()
+		if err != nil {
+			return "", err
+		}
+		out := make([]map[string]any, 0, len(packs))
+		for _, p := range packs {
+			out = append(out, map[string]any{"id": p.ID, "name": p.Name, "files": p.Files,
+				"bytes": p.Bytes, "path": p.Path})
+		}
+		return jsonString(out), nil
+	case "library.import":
+		if err := s.ImportAudio(str(args["path"]), str(args["track"])); err != nil {
+			return "", err
+		}
+		return "imported", nil
 	case "undo":
 		if s.Undo() {
 			return "undone", nil

@@ -3,6 +3,7 @@
 package cli
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -13,6 +14,7 @@ import (
 
 	"github.com/neko233-com/wisp/internal/demo"
 	"github.com/neko233-com/wisp/internal/formats"
+	"github.com/neko233-com/wisp/internal/library"
 	"github.com/neko233-com/wisp/internal/model"
 	"github.com/neko233-com/wisp/internal/plugins"
 	"github.com/neko233-com/wisp/internal/session"
@@ -34,6 +36,7 @@ usage:
   wisp import <audio.wav> <project.wisp> [--track <name>]
   wisp convert <input> <output.wisp|output.wav|output.mid|output.rpp>
   wisp plugins [--dir <folder>] [--json]
+  wisp library list|index|search <q>|get <id>|--all|rm <id>|path
 
 formats: .wisp (native), .rpp (Reaper), .mid/.midi (SMF), .als (Ableton),
          .wav/.aiff (audio import)
@@ -42,6 +45,11 @@ commands accept the same names as the GUI console and the agent bridge, e.g.
   wisp exec song.wisp bpm.set --arg bpm=128 --save
   wisp exec song.wisp track.add --arg name=Bass --arg kind=midi --save
   wisp exec song.wisp state
+
+the sample library is separate from the binary: it lives in a public GitHub
+repo and is downloaded on demand, never bundled.
+  wisp library index            # what is available
+  wisp library get neon-kit     # into %AppData%\Wisp\library
 `
 
 // Run is the process entry point; it returns the exit code.
@@ -80,10 +88,137 @@ func RunIO(args []string, out, errw io.Writer) int {
 		return cmdConvert(rest, out, errw)
 	case "plugins":
 		return cmdPlugins(rest, out, errw)
+	case "library", "lib":
+		return cmdLibrary(rest, out, errw)
 	default:
 		fmt.Fprintf(errw, "wisp: unknown command %q\n\n%s", cmd, usage)
 		return 2
 	}
+}
+
+// cmdLibrary drives the optional sample library: local packs, the remote index,
+// and installs into %AppData%\Wisp\library.
+func cmdLibrary(args []string, out, errw io.Writer) int {
+	sub := ""
+	if len(args) > 0 {
+		sub = args[0]
+		args = args[1:]
+	}
+	switch sub {
+	case "", "list", "ls":
+		packs, err := library.Local()
+		if err != nil {
+			fmt.Fprintf(errw, "wisp: %v\n", err)
+			return 1
+		}
+		fmt.Fprintf(out, "%s\n", library.Root())
+		if len(packs) == 0 {
+			fmt.Fprintln(out, "  no packs installed — try: wisp library index")
+			return 0
+		}
+		for _, p := range packs {
+			fmt.Fprintf(out, "  %-18s %-22s %d files  %s\n", p.ID, p.Name, p.Files, library.MB(p.Bytes))
+		}
+		return 0
+	case "path":
+		fmt.Fprintln(out, library.Root())
+		return 0
+	case "index":
+		asJSON := hasFlag(args, "--json")
+		idx, err := library.FetchIndex(context.Background())
+		if err != nil {
+			fmt.Fprintf(errw, "wisp: %v\n", err)
+			return 1
+		}
+		if asJSON {
+			blob, _ := json.MarshalIndent(idx, "", "  ")
+			fmt.Fprintln(out, string(blob))
+			return 0
+		}
+		fmt.Fprintf(out, "%s  v%s  %s\n%s\n", idx.Name, idx.Version, idx.Updated, library.IndexURL())
+		for _, p := range idx.Packs {
+			have := ""
+			if _, ok := library.InstalledPack(p.ID); ok {
+				have = "  [installed]"
+			}
+			fmt.Fprintf(out, "  %-18s %-22s %-8s %d files  %s%s\n", p.ID, p.Name, p.Kind, p.Files, library.MB(p.Bytes), have)
+		}
+		return 0
+	case "search":
+		if len(args) == 0 {
+			fmt.Fprintln(errw, "usage: wisp library search <query>")
+			return 2
+		}
+		idx, err := library.FetchIndex(context.Background())
+		if err != nil {
+			fmt.Fprintf(errw, "wisp: %v\n", err)
+			return 1
+		}
+		for _, p := range idx.Search(strings.Join(args, " ")) {
+			fmt.Fprintf(out, "  %-18s %-22s %-8s %s\n", p.ID, p.Name, p.Kind, library.MB(p.Bytes))
+		}
+		return 0
+	case "get", "install":
+		if len(args) == 0 {
+			fmt.Fprintln(errw, "usage: wisp library get <id>|--all")
+			return 2
+		}
+		idx, err := library.FetchIndex(context.Background())
+		if err != nil {
+			fmt.Fprintf(errw, "wisp: %v\n", err)
+			return 1
+		}
+		wanted := args
+		if args[0] == "--all" {
+			wanted = nil
+			for _, p := range idx.Packs {
+				wanted = append(wanted, p.ID)
+			}
+		}
+		failed := 0
+		for _, id := range wanted {
+			e, ok := idx.Find(id)
+			if !ok {
+				fmt.Fprintf(errw, "  ! %s: not in the index\n", id)
+				failed++
+				continue
+			}
+			inst, err := library.Install(context.Background(), e)
+			if err != nil {
+				fmt.Fprintf(errw, "  ! %s: %v\n", id, err)
+				failed++
+				continue
+			}
+			fmt.Fprintf(out, "  %s  %d files  %s  →  %s\n", inst.ID, inst.Files, library.MB(inst.Bytes), inst.Path)
+		}
+		if failed > 0 {
+			return 1
+		}
+		return 0
+	case "rm", "remove":
+		if len(args) == 0 {
+			fmt.Fprintln(errw, "usage: wisp library rm <id>")
+			return 2
+		}
+		if err := library.Remove(args[0]); err != nil {
+			fmt.Fprintf(errw, "wisp: %v\n", err)
+			return 1
+		}
+		fmt.Fprintf(out, "removed %s\n", args[0])
+		return 0
+	default:
+		fmt.Fprintf(errw, "wisp: unknown library command %q\n\n%s", sub, usage)
+		return 2
+	}
+}
+
+func hasFlag(args []string, flag string) bool {
+	for _, a := range args {
+		if a == flag {
+			return true
+		}
+	}
+	return false
 }
 
 func cmdNew(args []string, out, errw io.Writer) int {

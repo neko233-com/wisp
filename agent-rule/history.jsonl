@@ -26,3 +26,10 @@
 {"id":"05d0f0f141206dc04468647cd5ede2c5","time":"2026-12-08T07:10:50.5082297Z","action":"evidence","change":"pure-go-plugins","details":"ev-002 build"}
 {"id":"8328326ca8fe8988628b01a5064f02b1","time":"2026-12-08T07:10:54.7692838Z","action":"evidence","change":"pure-go-plugins","details":"ev-003 audio"}
 {"id":"17d9c0a38b20ebf839ab923fe88bd3be","time":"2026-12-08T07:11:00.0386577Z","action":"archived","change":"pure-go-plugins","agent":"wisp-dev","details":"2026-12-08-pure-go-plugins"}
+{"id":"9f4aec6930a8a5f4707f8c548f634e0b","time":"2026-12-08T07:17:48.1712441Z","action":"proposed","change":"sample-library","details":"library"}
+{"id":"d86e0c02d195baaa1b533af0aa8bf64e","time":"2026-12-08T07:18:32.5713233Z","action":"evidence","change":"sample-library","details":"ev-001 log"}
+{"id":"f989792536d57d0d9fc711a6e12fb310","time":"2026-12-08T07:18:32.7459532Z","action":"evidence","change":"sample-library","details":"ev-002 log"}
+{"id":"20927dd570053d9727419af486b75036","time":"2026-12-08T07:18:32.9335712Z","action":"evidence","change":"sample-library","details":"ev-003 audio"}
+{"id":"70d0b1e9ff2ba2bd30226cabe034d9ad","time":"2026-12-08T07:18:33.1035092Z","action":"evidence","change":"sample-library","details":"ev-004 screenshot"}
+{"id":"63eada5eca4d017824f53ec5cf39a36a","time":"2026-12-08T07:18:33.2764745Z","action":"evidence","change":"sample-library","details":"ev-005 build"}
+{"id":"6b7fb2b4206c1f106c022156b17e8568","time":"2026-12-08T07:18:37.3635905Z","action":"archived","change":"sample-library","agent":"wisp-dev","details":"2026-12-08-sample-library"}

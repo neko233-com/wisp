@@ -40,6 +40,14 @@ All project I/O goes through `internal/formats` (`Detect`, `Import`, `Export`).
 Do not add a second parser path in `session` or the CLI. Keep unsupported
 exports explicit errors rather than writing a file that looks valid.
 
+## Sample library
+
+Samples live outside the binary: `internal/library` reads
+`%AppData%\Wisp\library` and downloads packs from
+`neko233-com/wisp-open-library` on demand. Never bundle samples, never add a git
+submodule, never fetch anything at startup, and always verify `sha256` before
+unpacking. The index is data — a bad pack must fail loudly, not corrupt a session.
+
 ## Audio rules
 
 - Never allocate, lock, or block in `gtrack.render` / `inst.Render`.

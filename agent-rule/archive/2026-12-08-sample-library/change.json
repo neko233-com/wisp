@@ -1,0 +1,11 @@
+{
+  "id": "sample-library",
+  "capability": "library",
+  "profile": "audio",
+  "visual": false,
+  "stream": "media",
+  "scope": [
+    "internal/library/**;internal/view/**;internal/cli/**;internal/session/**;docs/LIBRARY.md;README.md;AGENTS.md;tools/**"
+  ],
+  "created_at": "2026-12-08T07:17:48.1276023Z"
+}

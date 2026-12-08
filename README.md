@@ -47,7 +47,13 @@ is platform neutral — nothing here is macOS-only chrome.
   `%AppData%\Wisp\agent.json`, exposing `/state`, `/exec`, `/openapi.json`. The
   same command surface is in the UI's command box (⌘K).
 - **CLI** — `wisp` drives projects with no window at all: create, inspect, edit,
-  convert, bounce, list plugins.
+  convert, bounce, list plugins, install sample packs.
+- **Sample library (external)** — four CC0 packs live in a separate public repo,
+  [`neko233-com/wisp-open-library`](https://github.com/neko233-com/wisp-open-library),
+  and install into `%AppData%\Wisp\library` only on request: `wisp library get
+  neon-kit`, or press SYNC in the Library tab. Nothing is bundled, nothing is a
+  submodule, and every download is SHA-256 verified. See
+  [docs/LIBRARY.md](docs/LIBRARY.md).
 - **Demos** — `Neon Drive` (synthwave, 124 BPM), `Berlin Deep` (techno with acid
   filter automation, 128 BPM), `Cinematic Drift` (ambient with volume
   automation, 76 BPM). They exist in memory and as files in `examples/demos/`.
@@ -89,6 +95,9 @@ wisp import loop.wav song.wisp --track Pad
 wisp convert song.rpp song.wisp           # format interop
 wisp convert song.wisp song.mid
 wisp plugins --json
+
+wisp library index                        # external CC0 packs
+wisp library get neon-kit
 ```
 
 `--arg k=v` coerces `true`/`false`/numbers; `--args '{"k":1}'` passes a JSON
@@ -148,6 +157,7 @@ internal/sound       synth and drum kit behind one Instrument interface
 internal/audio       WAV I/O, scheduler, graph, offline render, waveOut backend
 internal/plugins     registry, built-in FX, exec protocol, hidden children
 internal/formats     RPP / SMF / ALS import and export
+internal/library     external sample library: index, verified download, local scan
 internal/session     document state, undo, commands, export
 internal/cli         the `wisp` command surface
 internal/demo        the three demos

@@ -6,10 +6,13 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 	"github.com/neko233-com/wisp/internal/demo"
+	"github.com/neko233-com/wisp/internal/library"
 	"github.com/neko233-com/wisp/internal/model"
 	"github.com/neko233-com/wisp/internal/session"
 )
@@ -27,7 +30,7 @@ type App struct {
 	S      *session.Session
 	Bridge Bridge
 
-	Tab   int // 0 arrange, 1 mixer, 2 piano
+	Tab   int // 0 arrange, 1 mixer, 2 piano, 3 library
 	Right int // 0 agent, 1 track, 2 plugins
 
 	Cmd      string
@@ -35,6 +38,14 @@ type App struct {
 
 	fxChoice   string
 	demoChoice string
+
+	// Sample library (external repo, installed under %AppData%\Wisp\library).
+	libMu   sync.Mutex
+	Lib     []library.Installed
+	LibSel  string
+	LibErr  string
+	LibBusy bool
+	LibAt   time.Time
 
 	dragKind  string // "", "clip", "fader", "pan", "playhead", "note"
 	dragID    string
@@ -67,6 +78,8 @@ func (a *App) view(c *ui.Context) {
 						a.mixerView(c)
 					case 2:
 						a.pianoView(c)
+					case 3:
+						a.libraryView(c)
 					default:
 						a.arrangeView(c)
 					}
@@ -109,7 +122,7 @@ func (a *App) shortcuts(c *ui.Context) {
 		a.S.SetNotice("Command: state | demo.load | track.add | clip.add | note.add | fx.add | transport.play")
 	})
 	c.OnWindowShortcut(0, ui.KeyEscape, func() { a.CmdFocus = false })
-	c.OnWindowShortcut(0, ui.KeyTab, func() { a.Tab = (a.Tab + 1) % 3 })
+	c.OnWindowShortcut(0, ui.KeyTab, func() { a.Tab = (a.Tab + 1) % 4 })
 }
 
 func (a *App) saveProject(mode string) {
@@ -158,6 +171,7 @@ func (a *App) sidebar(c *ui.Context) {
 		a.navItem(c, "◧  Arrange", a.Tab == 0, func() { a.Tab = 0 })
 		a.navItem(c, "⛭  Mixer", a.Tab == 1, func() { a.Tab = 1 })
 		a.navItem(c, "♬  Piano Roll", a.Tab == 2, func() { a.Tab = 2 })
+		a.navItem(c, "▤  Library", a.Tab == 3, func() { a.Tab = 3 })
 		ui.Box(c).Height(8)
 		ui.Box(c).Height(1).Background(colLine)
 		ui.Box(c).Height(6)

@@ -1,0 +1,49 @@
+{
+  "items": [
+    {
+      "id": "ev-001",
+      "type": "log",
+      "path": "evidence/001.log",
+      "original_name": "library-test.log",
+      "sha256": "50de6fb5e4405efde594a4b183841fe395f688608b932a7a3d0f0070e3e2d066",
+      "description": "library tests: install, sha mismatch leaves nothing, zip slip refused, index search, remove guard, MB rule",
+      "added_at": "2026-12-08T07:18:32.5213329Z"
+    },
+    {
+      "id": "ev-002",
+      "type": "log",
+      "path": "evidence/002.log",
+      "original_name": "library-install.log",
+      "sha256": "553afc3926e8a338347ae31b8ef8dbf4dab4b659f4d505c563ba32fe3018d2ac",
+      "description": "real install from github.com/neko233-com/wisp-open-library: 4 packs, 5.38 MB total",
+      "added_at": "2026-12-08T07:18:32.7011023Z"
+    },
+    {
+      "id": "ev-003",
+      "type": "audio",
+      "path": "evidence/003.wav",
+      "original_name": "bounce-proof.wav",
+      "sha256": "37b97b70bcae2a28c71f4a60161c2815ce3d6c879ecd8cf819dab4121ae94ac7",
+      "description": "imported pack sample renders through the engine",
+      "added_at": "2026-12-08T07:18:32.8726354Z"
+    },
+    {
+      "id": "ev-004",
+      "type": "screenshot",
+      "path": "evidence/004.png",
+      "original_name": "preview-library.png",
+      "sha256": "b2c63c3fef9931a76894f156c1cc2adb924c29230686c2c6fe1c98c7991be484",
+      "description": "Library tab: installed pack, samples, SYNC/FOLDER/REFRESH",
+      "added_at": "2026-12-08T07:18:33.0206105Z"
+    },
+    {
+      "id": "ev-005",
+      "type": "build",
+      "path": "evidence/005.log",
+      "original_name": "package-library.log",
+      "sha256": "4f63301bb1fbcb8c85012be24f22e5006a13d2eb0ed4eacd24a61b83ff872bea",
+      "description": "packaged with CGO_ENABLED=0: Wisp.exe 13.8 MB, setup 4.6 MB, samples not bundled",
+      "added_at": "2026-12-08T07:18:33.1928016Z"
+    }
+  ]
+}

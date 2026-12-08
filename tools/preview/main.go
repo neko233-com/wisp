@@ -34,6 +34,10 @@ func main() {
 		app2 := view.New(sess, nil)
 		shot("preview-mixer.png", func(c *ui.Context) { app2.SetTab(1); app2.View()(c) })
 	}
+
+	// Library tab: whatever packs are installed locally (empty state is fine).
+	app3 := view.New(sess, nil)
+	shot("preview-library.png", func(c *ui.Context) { app3.SetTab(3); app3.View()(c) })
 }
 
 func shot(name string, viewFn func(*ui.Context)) {

@@ -31,6 +31,8 @@ type LogLine struct {
 type Session struct {
 	mu     sync.Mutex
 	queue  []pending
+	execMu sync.Mutex // serializes document edits from the UI and the bridge
+	msgMu  sync.Mutex // guards notice and log lines
 	engine *audio.Engine
 	reg    *plugins.Registry
 	proj   *model.Project
@@ -144,6 +146,8 @@ func (s *Session) Dirty() bool { return s.dirty }
 
 // Notice returns a transient status message.
 func (s *Session) Notice() string {
+	s.msgMu.Lock()
+	defer s.msgMu.Unlock()
 	if time.Since(s.noticeAt) > 4*time.Second {
 		return ""
 	}
@@ -152,17 +156,21 @@ func (s *Session) Notice() string {
 
 // SetNotice shows a transient message.
 func (s *Session) SetNotice(text string) {
+	s.msgMu.Lock()
 	s.notice = text
 	s.noticeAt = time.Now()
+	s.msgMu.Unlock()
 }
 
 // Logf appends a console line.
 func (s *Session) Logf(kind, format string, args ...any) {
 	line := LogLine{At: time.Now(), Kind: kind, Text: fmt.Sprintf(format, args...)}
+	s.msgMu.Lock()
 	s.Log = append(s.Log, line)
 	if len(s.Log) > 300 {
 		s.Log = s.Log[len(s.Log)-300:]
 	}
+	s.msgMu.Unlock()
 }
 
 // Touch marks the project dirty, syncs the engine and repaints.
@@ -174,7 +182,8 @@ func (s *Session) Touch() {
 	}
 }
 
-// Call runs fn on the UI thread from any goroutine.
+// Call runs fn on the UI thread from any goroutine. Commands that block (an
+// offline render, a slow plugin scan) belong on Exec's own goroutine instead.
 func (s *Session) Call(fn func() (string, error)) (string, error) {
 	ch := make(chan result, 1)
 	s.mu.Lock()
@@ -186,7 +195,7 @@ func (s *Session) Call(fn func() (string, error)) (string, error) {
 	select {
 	case r := <-ch:
 		return r.text, r.err
-	case <-time.After(5 * time.Second):
+	case <-time.After(15 * time.Second):
 		return "", errors.New("wisp: UI did not answer in time")
 	}
 }
@@ -198,7 +207,9 @@ func (s *Session) Drain() {
 	s.queue = nil
 	s.mu.Unlock()
 	for _, p := range q {
+		s.execMu.Lock()
 		text, err := p.fn()
+		s.execMu.Unlock()
 		p.done <- result{text: text, err: err}
 	}
 }
@@ -585,7 +596,7 @@ func (s *Session) Seek(beat float64) {
 	s.engine.Seek(beat)
 }
 
-// Export renders the project to WAV.
+// Export renders the project to WAV on the calling goroutine.
 func (s *Session) Export(path string) (float64, error) {
 	from := 0.0
 	to := s.proj.Length()
@@ -599,6 +610,55 @@ func (s *Session) Export(path string) (float64, error) {
 	s.SetNotice(fmt.Sprintf("Rendered %.1fs to %s", sec, filepath.Base(path)))
 	s.Logf("agent", "Rendered %s (%.1fs)", path, sec)
 	return sec, nil
+}
+
+// RenderAsync renders a copy of the project in the background so neither the
+// UI nor an agent request waits for the whole song to bounce.
+func (s *Session) RenderAsync(path string) {
+	s.execMu.Lock()
+	snap := s.snapshotLocked()
+	s.execMu.Unlock()
+	s.renderSnapshot(snap, path)
+}
+
+func (s *Session) renderSnapshot(snap *model.Project, path string) {
+	if snap == nil {
+		return
+	}
+	from := 0.0
+	to := snap.Length()
+	if snap.Loop.Enabled && snap.Loop.End > snap.Loop.Start {
+		from, to = snap.Loop.Start, snap.Loop.End
+	}
+	s.SetNotice("Rendering " + filepath.Base(path) + " …")
+	s.Logf("agent", "Rendering %s", filepath.Base(path))
+	go func() {
+		sec, err := audio.RenderOffline(snap, s.reg, from, to, path)
+		if err != nil {
+			s.SetNotice("Render failed: " + err.Error())
+			s.Logf("error", "render %s: %v", path, err)
+			return
+		}
+		s.SetNotice(fmt.Sprintf("Rendered %.1fs to %s", sec, filepath.Base(path)))
+		s.Logf("agent", "Rendered %s (%.1fs)", path, sec)
+		if s.Notify != nil {
+			s.Notify()
+		}
+	}()
+}
+
+// snapshotLocked deep-copies the project for a background render. Callers hold
+// execMu.
+func (s *Session) snapshotLocked() *model.Project {
+	data, err := json.Marshal(s.proj)
+	if err != nil {
+		return s.proj
+	}
+	var cp model.Project
+	if err := json.Unmarshal(data, &cp); err != nil {
+		return s.proj
+	}
+	return &cp
 }
 
 // ImportAudio adds an audio file as a clip on a new or existing audio track.

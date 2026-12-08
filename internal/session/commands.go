@@ -12,13 +12,19 @@ import (
 	"github.com/neko233-com/wisp/internal/sound"
 )
 
-// Exec runs a command on the UI thread from any goroutine.
+// Exec runs a command from any goroutine. It runs on the caller's goroutine
+// under the document lock instead of waiting for a UI frame, so an agent is
+// never held hostage by a slow repaint.
 func (s *Session) Exec(name string, args map[string]any) (string, error) {
-	return s.Call(func() (string, error) { return s.exec(name, args) })
+	s.execMu.Lock()
+	defer s.execMu.Unlock()
+	return s.exec(name, args)
 }
 
 // ExecLocal runs a command on the calling (UI) thread.
 func (s *Session) ExecLocal(name string, args map[string]any) (string, error) {
+	s.execMu.Lock()
+	defer s.execMu.Unlock()
 	return s.exec(name, args)
 }
 
@@ -164,11 +170,8 @@ func (s *Session) exec(name string, args map[string]any) (string, error) {
 		if path == "" {
 			path = defaultRenderPath(s.proj.Name)
 		}
-		sec, err := s.Export(path)
-		if err != nil {
-			return "", err
-		}
-		return fmt.Sprintf("%s (%.1fs)", path, sec), nil
+		s.renderSnapshot(s.snapshotLocked(), path)
+		return fmt.Sprintf("rendering %s", path), nil
 	case "project.import":
 		if err := s.ImportAudio(str(args["path"]), str(args["track"])); err != nil {
 			return "", err

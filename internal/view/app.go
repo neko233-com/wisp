@@ -44,6 +44,8 @@ type App struct {
 
 	pianoClip string
 	pianoNote int
+
+	mixW float32 // channel width the mixer last laid out with
 }
 
 // New builds the view.
@@ -137,11 +139,7 @@ func (a *App) saveProject(mode string) {
 
 func (a *App) renderProject() {
 	path := filepath.Join(exportDir(), strings.ReplaceAll(a.S.Project().Name, " ", "_")+".wav")
-	if sec, err := a.S.Export(path); err == nil {
-		a.S.SetNotice(fmt.Sprintf("Rendered %.1fs → %s", sec, filepath.Base(path)))
-	} else {
-		a.S.SetNotice("Render failed: " + err.Error())
-	}
+	a.S.RenderAsync(path)
 }
 
 func (a *App) sidebar(c *ui.Context) {
@@ -300,11 +298,7 @@ func (a *App) transport(c *ui.Context) {
 		})
 		a.pillButton(c, "RENDER", false, func() {
 			path := filepath.Join(exportDir(), strings.ReplaceAll(s.Project().Name, " ", "_")+".wav")
-			if sec, err := s.Export(path); err == nil {
-				a.S.SetNotice(fmt.Sprintf("Rendered %.1fs → %s", sec, filepath.Base(path)))
-			} else {
-				a.S.SetNotice("Render failed: " + err.Error())
-			}
+			s.RenderAsync(path)
 		})
 	})
 }

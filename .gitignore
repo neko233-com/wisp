@@ -16,8 +16,9 @@ Wisp*.dmg
 # tools/site.ps1, not committed)
 *.wav
 !/testdata/**/*.wav
-# Archived OAR changes keep their audio evidence next to the spec it proves.
-!/agent-rule/archive/**/*.wav
+# OAR audio evidence: keep the short excerpt that proves a change, not every
+# render ever archived — 10 old archives would add 19 MB of PCM to the repo.
+!/agent-rule/archive/2026-12-09-*/evidence/*.wav
 /exports/
 /renders/
 

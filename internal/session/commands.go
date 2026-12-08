@@ -1,0 +1,318 @@
+package session
+
+import (
+	"encoding/json"
+	"fmt"
+	"strconv"
+	"strings"
+
+	"github.com/neko233-com/wisp/internal/demo"
+	"github.com/neko233-com/wisp/internal/model"
+	"github.com/neko233-com/wisp/internal/plugins"
+	"github.com/neko233-com/wisp/internal/sound"
+)
+
+// Exec runs a command on the UI thread from any goroutine.
+func (s *Session) Exec(name string, args map[string]any) (string, error) {
+	return s.Call(func() (string, error) { return s.exec(name, args) })
+}
+
+// ExecLocal runs a command on the calling (UI) thread.
+func (s *Session) ExecLocal(name string, args map[string]any) (string, error) {
+	return s.exec(name, args)
+}
+
+func (s *Session) exec(name string, args map[string]any) (string, error) {
+	if args == nil {
+		args = map[string]any{}
+	}
+	switch strings.ToLower(strings.TrimSpace(name)) {
+	case "state", "status":
+		return s.stateJSON(), nil
+	case "transport.play":
+		s.Play()
+		return "playing", nil
+	case "transport.pause":
+		s.Pause()
+		return "paused", nil
+	case "transport.stop":
+		s.Stop()
+		return "stopped", nil
+	case "transport.toggle":
+		s.TogglePlay()
+		return fmt.Sprintf("playing=%v", s.engine.Playing()), nil
+	case "transport.seek":
+		s.Seek(toFloat(args["beat"]))
+		return fmt.Sprintf("beat=%.2f", s.engine.Beat()), nil
+	case "loop.set":
+		s.proj.Loop.Enabled = toBool(args["enabled"])
+		s.proj.Loop.Start = toFloat(args["start"])
+		s.proj.Loop.End = toFloat(args["end"])
+		if s.proj.Loop.End <= s.proj.Loop.Start {
+			s.proj.Loop.End = s.proj.Loop.Start + 4
+		}
+		s.Touch()
+		return "loop updated", nil
+	case "bpm.set", "tempo":
+		v := toFloat(args["value"])
+		if v == 0 {
+			v = toFloat(args["bpm"])
+		}
+		s.SetBPM(v)
+		return fmt.Sprintf("bpm=%.1f", s.proj.BPM), nil
+	case "track.add":
+		kind := model.TrackMIDI
+		switch str(args["kind"]) {
+		case "audio":
+			kind = model.TrackAudio
+		case "bus":
+			kind = model.TrackBus
+		}
+		t := s.AddTrack(str(args["name"]), kind, str(args["instrument"]))
+		return fmt.Sprintf("added %s (%s)", t.Name, t.ID), nil
+	case "track.remove":
+		if s.RemoveTrack(resolveTrack(s, args)) {
+			return "removed", nil
+		}
+		return "", fmt.Errorf("track not found")
+	case "track.set":
+		t := s.proj.Track(resolveTrack(s, args))
+		if t == nil {
+			return "", fmt.Errorf("track not found")
+		}
+		if v, ok := args["volume"]; ok {
+			t.Volume = toFloat(v)
+		}
+		if v, ok := args["pan"]; ok {
+			t.Pan = toFloat(v)
+		}
+		if v, ok := args["mute"]; ok {
+			t.Mute = toBool(v)
+		}
+		if v, ok := args["solo"]; ok {
+			t.Solo = toBool(v)
+		}
+		if v, ok := args["name"]; ok {
+			t.Name = str(v)
+		}
+		s.Touch()
+		return "track updated", nil
+	case "clip.add":
+		c, err := s.AddClip(resolveTrack(s, args), toFloat(args["start"]), toFloat(args["length"]))
+		if err != nil {
+			return "", err
+		}
+		return "added clip " + c.ID, nil
+	case "clip.delete":
+		t := s.proj.Track(resolveTrack(s, args))
+		if t == nil {
+			return "", fmt.Errorf("track not found")
+		}
+		id := str(args["clip"])
+		out := t.Clips[:0]
+		for _, c := range t.Clips {
+			if c.ID != id {
+				out = append(out, c)
+			}
+		}
+		t.Clips = out
+		s.Touch()
+		return "deleted clip", nil
+	case "note.add":
+		err := s.AddNote(resolveTrack(s, args), str(args["clip"]),
+			int(toFloat(args["key"])), toFloat(args["start"]), toFloat(args["length"]), toFloat(args["vel"]))
+		if err != nil {
+			return "", err
+		}
+		return "note added", nil
+	case "fx.add":
+		if err := s.AddFX(str(args["target"]), str(args["plugin"])); err != nil {
+			return "", err
+		}
+		return "fx added", nil
+	case "fx.remove":
+		s.RemoveFX(str(args["target"]), int(toFloat(args["index"])))
+		return "fx removed", nil
+	case "demo.list":
+		out := make([]map[string]any, 0, len(demo.All()))
+		for _, d := range demo.All() {
+			out = append(out, map[string]any{"id": d.ID, "name": d.Name, "bpm": d.BPM,
+				"bars": d.Bars, "description": d.Description})
+		}
+		return jsonString(out), nil
+	case "demo.load":
+		if err := s.LoadDemo(str(args["id"])); err != nil {
+			return "", err
+		}
+		return "loaded " + s.proj.Name, nil
+	case "project.new":
+		s.NewProject()
+		return "new project", nil
+	case "project.save":
+		path := str(args["path"])
+		if path == "" {
+			return s.Save()
+		}
+		return s.SaveAs(path)
+	case "project.open":
+		if err := s.Open(str(args["path"])); err != nil {
+			return "", err
+		}
+		return "opened " + s.proj.Name, nil
+	case "project.render":
+		path := str(args["path"])
+		if path == "" {
+			path = defaultRenderPath(s.proj.Name)
+		}
+		sec, err := s.Export(path)
+		if err != nil {
+			return "", err
+		}
+		return fmt.Sprintf("%s (%.1fs)", path, sec), nil
+	case "project.import":
+		if err := s.ImportAudio(str(args["path"]), str(args["track"])); err != nil {
+			return "", err
+		}
+		return "imported", nil
+	case "plugin.list":
+		return s.pluginsJSON(), nil
+	case "plugin.scan":
+		s.reg.Scan(plugins.PluginRoot())
+		s.Logf("system", "Scanned plugins: %d loaded, %d failed", len(s.reg.List("")), len(s.reg.Errors()))
+		return s.pluginsJSON(), nil
+	case "undo":
+		if s.Undo() {
+			return "undone", nil
+		}
+		return "", fmt.Errorf("nothing to undo")
+	case "redo":
+		if s.Redo() {
+			return "redone", nil
+		}
+		return "", fmt.Errorf("nothing to redo")
+	case "instrument.params":
+		id := str(args["instrument"])
+		if id == "" {
+			id = "wisp.synth"
+		}
+		return jsonString(sound.InstrumentSpecs(id)), nil
+	}
+	return "", fmt.Errorf("unknown command %q", name)
+}
+
+func resolveTrack(s *Session, args map[string]any) string {
+	if v := str(args["track"]); v != "" {
+		if s.proj.Track(v) != nil {
+			return v
+		}
+		for _, t := range s.proj.Tracks {
+			if strings.EqualFold(t.Name, v) {
+				return t.ID
+			}
+		}
+		return v
+	}
+	return s.SelTrack
+}
+
+func defaultRenderPath(name string) string {
+	return strings.ReplaceAll(name, " ", "_") + ".wav"
+}
+
+func (s *Session) stateJSON() string {
+	type track struct {
+		ID    string  `json:"id"`
+		Name  string  `json:"name"`
+		Kind  string  `json:"kind"`
+		Vol   float64 `json:"volume"`
+		Pan   float64 `json:"pan"`
+		Mute  bool    `json:"mute"`
+		Solo  bool    `json:"solo"`
+		Clips int     `json:"clips"`
+		FX    int     `json:"fx"`
+	}
+	out := struct {
+		Project string   `json:"project"`
+		Path    string   `json:"path"`
+		BPM     float64  `json:"bpm"`
+		Beat    float64  `json:"beat"`
+		Playing bool     `json:"playing"`
+		Dirty   bool     `json:"dirty"`
+		Loop    model.Loop `json:"loop"`
+		Tracks  []track  `json:"tracks"`
+	}{Project: s.proj.Name, Path: s.path, BPM: s.proj.BPM, Beat: s.engine.Beat(),
+		Playing: s.engine.Playing(), Dirty: s.dirty, Loop: s.proj.Loop}
+	for _, t := range s.proj.Tracks {
+		out.Tracks = append(out.Tracks, track{ID: t.ID, Name: t.Name, Kind: string(t.Kind),
+			Vol: t.Volume, Pan: t.Pan, Mute: t.Mute, Solo: t.Solo, Clips: len(t.Clips), FX: len(t.FX)})
+	}
+	return jsonString(out)
+}
+
+func (s *Session) pluginsJSON() string {
+	type row struct {
+		ID     string `json:"id"`
+		Name   string `json:"name"`
+		Kind   string `json:"kind"`
+		Source string `json:"source"`
+	}
+	var rows []row
+	for _, d := range s.reg.List("") {
+		rows = append(rows, row{ID: d.ID, Name: d.Name, Kind: string(d.Kind), Source: d.Source})
+	}
+	return jsonString(map[string]any{"plugins": rows, "errors": s.reg.Errors(), "dir": s.reg.ScannedDir()})
+}
+
+func jsonString(v any) string {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return "{}"
+	}
+	return string(b)
+}
+
+func toFloat(v any) float64 {
+	switch x := v.(type) {
+	case float64:
+		return x
+	case float32:
+		return float64(x)
+	case int:
+		return float64(x)
+	case int64:
+		return float64(x)
+	case json.Number:
+		f, _ := x.Float64()
+		return f
+	case string:
+		f, _ := strconv.ParseFloat(x, 64)
+		return f
+	case bool:
+		if x {
+			return 1
+		}
+	}
+	return 0
+}
+
+func toBool(v any) bool {
+	switch x := v.(type) {
+	case bool:
+		return x
+	case float64:
+		return x != 0
+	case string:
+		return x == "true" || x == "1" || x == "on"
+	}
+	return false
+}
+
+func str(v any) string {
+	if v == nil {
+		return ""
+	}
+	if s, ok := v.(string); ok {
+		return s
+	}
+	return fmt.Sprint(v)
+}

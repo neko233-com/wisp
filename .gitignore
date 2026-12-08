@@ -1,0 +1,31 @@
+# Build output
+/build/
+/dist/
+/.mygo/
+*.syso
+*.exe
+*.app/
+*.msi
+Wisp*.dmg
+
+# Local plugin drops (the folder itself is tracked via .gitkeep/docs)
+/plugins/*/
+!/plugins/README.md
+
+# Audio and project scratch output
+*.wav
+!/testdata/**/*.wav
+/exports/
+/renders/
+
+# API dumps kept locally for grep, not source
+/ui_api.txt
+/mygo_api.txt
+
+# Editor / OS noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*~

@@ -1,0 +1,481 @@
+package view
+
+import (
+	"fmt"
+	"path/filepath"
+	"sort"
+	"strconv"
+	"strings"
+
+	"github.com/egoist/mygo/ui"
+	"github.com/neko233-com/wisp/internal/demo"
+	"github.com/neko233-com/wisp/internal/model"
+	"github.com/neko233-com/wisp/internal/sound"
+	"github.com/neko233-com/wisp/internal/plugins"
+)
+
+func (a *App) rightPanel(c *ui.Context) {
+	ui.Column(c).Width(344).Shrink(0).FillHeight().Background(colPanel).Border(1, colLine).Children(func() {
+		ui.Row(c).FillWidth().Height(46).Padding(12, 0).Gap(4).AlignItems(ui.Center).Children(func() {
+			a.rightTab(c, "AGENT", 0)
+			a.rightTab(c, "TRACK", 1)
+			a.rightTab(c, "PLUGINS", 2)
+			ui.Box(c).Grow(1)
+			a.toolButton(c, "?", func() {
+				a.S.Logf("system", "Commands: play, stop, bpm 128, demo <name>, add track <name>, fx <plugin>, render, save, plugins")
+			})
+		})
+		ui.Box(c).Height(1).FillWidth().Background(colLine)
+		switch a.Right {
+		case 1:
+			a.trackPanel(c)
+		case 2:
+			a.pluginPanel(c)
+		default:
+			a.agentPanel(c)
+		}
+	})
+}
+
+func (a *App) rightTab(c *ui.Context, label string, idx int) {
+	el := ui.Box(c).Height(28).Width(textWidth(label, 9.5) + 22).Shrink(0).Radius(7)
+	active := a.Right == idx
+	hover := el.Hovered()
+	el.Draw(func(p *ui.Painter, r ui.Rect) {
+		switch {
+		case active:
+			p.Fill(r, withAlpha(colAccent, 0.14), 7)
+		case hover:
+			p.Fill(r, colPanel2, 7)
+		}
+		col := colFaint
+		if active {
+			col = colAccent
+		}
+		p.Text(r.X+10, r.Y+7, label, 9.5, col)
+	}).Cursor(ui.CursorPointer)
+	el.OnClick(func() { a.Right = idx })
+}
+
+func (a *App) agentPanel(c *ui.Context) {
+	s := a.S
+	ui.Column(c).Fill().Padding(12).Gap(8).Children(func() {
+		// Endpoint card.
+		ui.Column(c).FillWidth().Padding(10).Radius(10).Background(colPanel2).Gap(3).Children(func() {
+			ui.Row(c).FillWidth().AlignItems(ui.Center).Children(func() {
+				ui.Text(c, "HTTP BRIDGE").FontSize(9).TextColor(colFaint).Bold()
+				ui.Box(c).Grow(1)
+				ui.Box(c).Width(6).Height(6).Radius(3).Background(a.bridgeColor()).Draw(func(p *ui.Painter, r ui.Rect) {})
+			})
+			url := "off"
+			if a.Bridge != nil {
+				url = a.Bridge.URL()
+			}
+			ui.Text(c, url).FontSize(11).TextColor(colAccent)
+			ui.Text(c, "POST /exec {\"cmd\":\"transport.play\"}").FontSize(9).TextColor(colFaint)
+			ui.Row(c).Gap(6).Children(func() {
+				a.toolButton(c, "COPY URL", func() {
+					if a.Bridge != nil {
+						c.WriteClipboard(fmt.Sprintf("curl -s -X POST %s/exec -H 'Authorization: Bearer %s' -H 'Content-Type: application/json' -d '{\"cmd\":\"state\"}'",
+							a.Bridge.URL(), a.Bridge.Token()))
+						s.SetNotice("curl example copied")
+					}
+				})
+				a.toolButton(c, "STATE", func() {
+					out, _ := s.ExecLocal("state", nil)
+					s.Logf("agent", "%s", out)
+				})
+			})
+		})
+
+		// Console.
+		ui.Text(c, "CONSOLE").FontSize(9).TextColor(colFaint).Bold()
+		ui.Box(c).Grow(1).FillWidth().Background(colPanel2).Radius(10).Padding(8).Children(func() {
+			ui.Scroll(c).Fill().Children(func() {
+				ui.Column(c).Gap(5).Children(func() {
+					logs := s.Log
+					start := 0
+					if len(logs) > 60 {
+						start = len(logs) - 60
+					}
+					for _, l := range logs[start:] {
+						col := colMuted
+						switch l.Kind {
+						case "user":
+							col = colText
+						case "agent":
+							col = colAccent2
+						case "error":
+							col = colDanger
+						}
+						ui.Textf(c, "%s  %s", l.At.Format("15:04"), l.Text).FontSize(10).TextColor(col)
+					}
+				})
+			})
+		})
+
+		// Input.
+		ui.Row(c).FillWidth().Gap(6).AlignItems(ui.Center).Children(func() {
+			in := ui.TextInput(c, &a.Cmd).Placeholder("bpm 128 · demo berlin-deep · add track Bass").FillWidth().
+				FocusBind(&a.CmdFocus, true)
+			if in.Submitted() {
+				a.runCommand(a.Cmd)
+				a.Cmd = ""
+			}
+		})
+		ui.Row(c).FillWidth().Gap(6).Children(func() {
+			a.chipButton(c, "PLAY", func() { a.runCommand("play") })
+			a.chipButton(c, "DEMO", func() { a.runCommand("demo cinematic-drift") })
+			a.chipButton(c, "RENDER", func() { a.runCommand("render") })
+		})
+	})
+}
+
+func (a *App) chipButton(c *ui.Context, label string, fn func()) {
+	el := ui.Box(c).Height(26).Grow(1).Radius(8).Background(colPanel2)
+	hover := el.Hovered()
+	el.Draw(func(p *ui.Painter, r ui.Rect) {
+		if hover {
+			p.Fill(r, colPanel3, 8)
+		}
+		p.Text(r.X+10, r.Y+7, label, 9.5, colMuted)
+	}).Cursor(ui.CursorPointer)
+	el.OnClick(fn)
+}
+
+func (a *App) runCommand(line string) {
+	line = strings.TrimSpace(line)
+	if line == "" {
+		return
+	}
+	a.S.Logf("user", "%s", line)
+	args := strings.Fields(line)
+	switch strings.ToLower(args[0]) {
+	case "help":
+		a.S.Logf("system", "play · stop · pause · bpm 128 · seek 8 · demo <name> · add track <name> [drums|audio|bus] · fx <plugin> · render [path] · save [path] · plugins · state")
+		return
+	case "play":
+		a.S.Play()
+		a.S.Logf("agent", "playing")
+		return
+	case "stop":
+		a.S.Stop()
+		a.S.Logf("agent", "stopped")
+		return
+	case "pause":
+		a.S.Pause()
+		a.S.Logf("agent", "paused")
+		return
+	case "bpm":
+		if len(args) > 1 {
+			if v, err := strconv.ParseFloat(args[1], 64); err == nil {
+				a.S.SetBPM(v)
+				a.S.Logf("agent", "tempo %.1f", v)
+			}
+		}
+		a.S.Touch()
+		return
+	case "seek":
+		if len(args) > 1 {
+			if v, err := strconv.ParseFloat(args[1], 64); err == nil {
+				a.S.Seek(v)
+			}
+		}
+		return
+	case "demo":
+		if len(args) > 1 {
+			id := strings.Join(args[1:], "-")
+			a.loadDemo(resolveDemo(strings.Join(args[1:], " "), id))
+			a.S.Logf("agent", "loaded demo %s", a.S.Project().Name)
+		}
+		return
+	case "add":
+		if len(args) >= 2 && args[1] == "track" {
+			name := ""
+			kind := model.TrackMIDI
+			inst := "wisp.synth"
+			if len(args) > 2 {
+				name = args[2]
+			}
+			switch {
+			case strings.Contains(line, "drums"):
+				inst = "wisp.drums"
+			case strings.Contains(line, "audio"):
+				kind = model.TrackAudio
+			case strings.Contains(line, "bus"):
+				kind = model.TrackBus
+			}
+			t := a.S.AddTrack(name, kind, inst)
+			a.S.Logf("agent", "added track %s", t.Name)
+		}
+		return
+	case "fx":
+		if len(args) > 1 {
+			plugin := resolvePlugin(a.S.Registry().List(""), args[1])
+			if plugin == "" {
+				a.S.Logf("error", "no plugin matching %q", args[1])
+				return
+			}
+			if err := a.S.AddFX(a.S.SelTrack, plugin); err != nil {
+				a.S.Logf("error", "%v", err)
+				return
+			}
+			a.S.Logf("agent", "added %s", plugin)
+		}
+		return
+	case "render":
+		path := ""
+		if len(args) > 1 {
+			path = args[1]
+		}
+		if path == "" {
+			path = filepath.Join(exportDir(), strings.ReplaceAll(a.S.Project().Name, " ", "_")+".wav")
+		}
+		if sec, err := a.S.Export(path); err != nil {
+			a.S.Logf("error", "render: %v", err)
+		} else {
+			a.S.Logf("agent", "rendered %.1fs → %s", sec, path)
+		}
+		return
+	case "save":
+		path := ""
+		if len(args) > 1 {
+			path = strings.Join(args[1:], " ")
+		}
+		var err error
+		if path != "" {
+			_, err = a.S.SaveAs(path)
+		} else {
+			_, err = a.S.Save()
+		}
+		if err != nil {
+			a.S.Logf("error", "save: %v", err)
+		}
+		return
+	case "plugins":
+		a.Right = 2
+		a.S.ExecLocal("plugin.scan", nil)
+		return
+	case "state":
+		out, _ := a.S.ExecLocal("state", nil)
+		a.S.Logf("agent", "%s", out)
+		return
+	}
+	if _, err := a.S.ExecLocal(line, nil); err != nil {
+		a.S.Logf("error", "%v", err)
+	}
+}
+
+func resolveDemo(name, id string) string {
+	low := strings.ToLower(name)
+	for _, d := range demo.All() {
+		if strings.EqualFold(d.ID, id) || strings.EqualFold(d.Name, name) || strings.Contains(strings.ToLower(d.Name), low) {
+			return d.ID
+		}
+	}
+	return id
+}
+
+func resolvePlugin(list []plugins.Descriptor, want string) string {
+	low := strings.ToLower(want)
+	for _, d := range list {
+		if strings.EqualFold(d.ID, want) {
+			return d.ID
+		}
+	}
+	for _, d := range list {
+		if strings.Contains(strings.ToLower(d.Name), low) || strings.Contains(strings.ToLower(d.ID), low) {
+			return d.ID
+		}
+	}
+	return ""
+}
+
+func (a *App) trackPanel(c *ui.Context) {
+	s := a.S
+	t := s.SelectedTrack()
+	if t == nil {
+		ui.Box(c).Fill().Center().Children(func() {
+			ui.Text(c, "Select a track").FontSize(12).TextColor(colFaint)
+		})
+		return
+	}
+	ui.Column(c).Fill().Padding(12).Gap(10).Children(func() {
+		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+			ui.Box(c).Width(4).Height(28).Radius(2).Background(trackColor(t)).Draw(func(p *ui.Painter, r ui.Rect) {})
+			ui.Column(c).Gap(1).Children(func() {
+				ui.Text(c, t.Name).FontSize(14).Bold()
+				ui.Textf(c, "%s · %s", strings.ToUpper(string(t.Kind)), instrumentLabel(t)).FontSize(9).TextColor(colFaint)
+			})
+		})
+		ui.Text(c, "MIX").FontSize(9).TextColor(colFaint).Bold()
+		ui.Row(c).Gap(10).Children(func() {
+			vol := t.Volume
+			if ui.Slider(c, &vol, 0, 1.5).Changed() {
+				t.Volume = vol
+				s.Touch()
+			}
+			pan := t.Pan
+			if ui.Slider(c, &pan, -1, 1).Changed() {
+				t.Pan = pan
+				s.Touch()
+			}
+		})
+		ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
+			ui.Switch(c, &t.Mute)
+			ui.Text(c, "Mute").FontSize(10).TextColor(colMuted)
+			ui.Switch(c, &t.Solo)
+			ui.Text(c, "Solo").FontSize(10).TextColor(colMuted)
+		})
+
+		if t.Kind == model.TrackMIDI {
+			ui.Text(c, "INSTRUMENT").FontSize(9).TextColor(colFaint).Bold()
+			choice := t.Instrument.Plugin
+			if ui.Select(c, &choice, []string{"wisp.synth", "wisp.drums"}).Changed() {
+				s.PushUndo()
+				t.Instrument.Plugin = choice
+				t.Instrument.Params = map[string]float64{}
+				for _, spec := range sound.InstrumentSpecs(choice) {
+					t.Instrument.Params[spec.ID] = spec.Default
+				}
+				s.Touch()
+			}
+			keys := make([]string, 0, len(t.Instrument.Params))
+			for k := range t.Instrument.Params {
+				keys = append(keys, k)
+			}
+			sort.Strings(keys)
+			if len(keys) > 0 {
+				ui.Box(c).FillWidth().Padding(8).Radius(8).Background(colPanel2).Children(func() {
+					ui.Column(c).Gap(2).Children(func() {
+						for _, k := range keys {
+							v := t.Instrument.Params[k]
+							key := k
+							ui.Row(c).FillWidth().Gap(6).AlignItems(ui.Center).Children(func() {
+								ui.Text(c, key).FontSize(9).TextColor(colFaint).Width(70)
+								if ui.Slider(c, &v, 0, 1).Changed() {
+									t.Instrument.Params[key] = v
+									s.Touch()
+								}
+								ui.Textf(c, "%.2f", v).FontSize(9).TextColor(colMuted).Width(36)
+							})
+						}
+					})
+				})
+			}
+		}
+
+		ui.Row(c).FillWidth().AlignItems(ui.Center).Children(func() {
+			ui.Text(c, "FX CHAIN").FontSize(9).TextColor(colFaint).Bold()
+			ui.Box(c).Grow(1)
+			ui.Textf(c, "%d", len(t.FX)).FontSize(9).TextColor(colFaint)
+		})
+		ui.Column(c).FillWidth().Gap(6).Children(func() {
+			for i := range t.FX {
+				i := i
+				fx := &t.FX[i]
+				d, _ := s.Registry().Get(fx.Plugin)
+				name := fx.Plugin
+				if d != nil {
+					name = d.Name
+				}
+				ui.Row(c).FillWidth().Padding(8, 6).Radius(8).Background(colPanel2).Gap(6).AlignItems(ui.Center).Children(func() {
+					ui.Column(c).Gap(1).Grow(1).Children(func() {
+						ui.Text(c, name).FontSize(11)
+						ui.Text(c, fx.Plugin).FontSize(8.5).TextColor(colFaint)
+					})
+					on := !fx.Bypass
+					if ui.Switch(c, &on).Changed() {
+						fx.Bypass = !on
+						s.Touch()
+					}
+					a.toolButton(c, "×", func() { s.RemoveFX(t.ID, i) })
+				})
+			}
+		})
+		ui.Row(c).Gap(6).Children(func() {
+			opts := pluginNames(s.Registry().List(""))
+			if !containsStr(opts, a.fxChoice) && len(opts) > 0 {
+				a.fxChoice = opts[0]
+			}
+			ui.Select(c, &a.fxChoice, opts)
+			a.toolButton(c, "ADD FX", func() {
+				if err := s.AddFX(t.ID, a.fxChoice); err != nil {
+					s.Logf("error", "%v", err)
+				}
+			})
+		})
+	})
+}
+
+func pluginNames(list []plugins.Descriptor) []string {
+	var out []string
+	for _, d := range list {
+		if d.Kind == plugins.KindFX || d.Kind == "" {
+			out = append(out, d.ID)
+		}
+	}
+	if len(out) == 0 {
+		out = []string{"wisp.reverb"}
+	}
+	return out
+}
+
+func containsStr(list []string, v string) bool {
+	for _, s := range list {
+		if s == v {
+			return true
+		}
+	}
+	return false
+}
+
+func (a *App) pluginPanel(c *ui.Context) {
+	s := a.S
+	list := s.Registry().List("")
+	ui.Column(c).Fill().Padding(12).Gap(8).Children(func() {
+		ui.Row(c).AlignItems(ui.Center).Children(func() {
+			ui.Text(c, "PLUGIN HOST").FontSize(9).TextColor(colFaint).Bold()
+			ui.Box(c).Grow(1)
+			a.toolButton(c, "RESCAN", func() {
+				s.Registry().Scan(plugins.PluginRoot())
+				s.Logf("system", "Rescanned %s", plugins.PluginRoot())
+			})
+		})
+		ui.Text(c, plugins.PluginRoot()).FontSize(9).TextColor(colFaint)
+		ui.Box(c).Grow(1).FillWidth().Background(colPanel2).Radius(10).Padding(8).Children(func() {
+			ui.Scroll(c).Fill().Children(func() {
+				ui.Column(c).Gap(4).Children(func() {
+					for _, d := range list {
+						ui.Row(c).FillWidth().Padding(6, 4).Radius(6).Gap(6).AlignItems(ui.Center).Children(func() {
+							ui.Text(c, d.Name).FontSize(10.5).Grow(1)
+							ui.Text(c, string(d.Kind)).FontSize(8.5).TextColor(colFaint)
+							ui.Box(c).Height(16).Padding(6, 0).Radius(8).Background(withAlpha(badgeColor(d.Source), 0.16)).Draw(func(p *ui.Painter, r ui.Rect) {
+								p.Text(r.X+6, r.Y+3, d.Source, 8, badgeColor(d.Source))
+							})
+						})
+					}
+				})
+			})
+		})
+		errs := s.Registry().Errors()
+		if len(errs) > 0 {
+			ui.Text(c, "LOAD ERRORS").FontSize(9).TextColor(colDanger).Bold()
+			for _, e := range errs {
+				ui.Textf(c, "%s: %s", filepath.Base(e.Path), e.Err).FontSize(9).TextColor(colDanger)
+			}
+		}
+		ui.Text(c, "Drop a folder with plugin.json into ./plugins next to wisp.exe. C ABI shared libraries run in-process; exec plugins speak JSON lines on stdin/stdout.").FontSize(9).TextColor(colFaint)
+	})
+}
+
+func badgeColor(source string) ui.Color {
+	switch source {
+	case "builtin":
+		return colAccent
+	case "dll":
+		return colAccent2
+	default:
+		return colWarn
+	}
+}

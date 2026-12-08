@@ -1,0 +1,15 @@
+{
+  "id": "wisp.py-drive",
+  "name": "Py Drive",
+  "vendor": "Wisp Examples",
+  "version": "1.0.0",
+  "api": 1,
+  "kind": "fx",
+  "description": "Out-of-process tanh saturator written in Python. Shows the JSON-lines plugin ABI.",
+  "realtime": false,
+  "exec": ["python", "main.py"],
+  "params": [
+    { "id": "drive", "name": "Drive", "min": 0, "max": 12, "default": 3 },
+    { "id": "tone", "name": "Tone", "min": 200, "max": 18000, "default": 9000, "unit": "Hz" }
+  ]
+}

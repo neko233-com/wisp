@@ -1,0 +1,50 @@
+// Command preview renders Wisp's UI to PNG files for layout checks.
+package main
+
+import (
+	"fmt"
+	"image/png"
+	"os"
+
+	"github.com/egoist/mygo/ui"
+	"github.com/neko233-com/wisp/internal/plugins"
+	"github.com/neko233-com/wisp/internal/session"
+	"github.com/neko233-com/wisp/internal/view"
+)
+
+func main() {
+	reg := plugins.NewRegistry()
+	reg.Scan(plugins.PluginRoot())
+	sess := session.New(reg)
+	app := view.New(sess, nil)
+	w, h := 1480, 940
+	img := ui.Render(app.View(), w, h, 1)
+	f, err := os.Create("preview.png")
+	if err != nil {
+		panic(err)
+	}
+	if err := png.Encode(f, img); err != nil {
+		panic(err)
+	}
+	f.Close()
+	fmt.Println("wrote preview.png", w, h)
+
+	// A second shot with a demo loaded and the mixer open.
+	if err := sess.LoadDemo("neon-drive"); err == nil {
+		app2 := view.New(sess, nil)
+		shot("preview-mixer.png", func(c *ui.Context) { app2.SetTab(1); app2.View()(c) })
+	}
+}
+
+func shot(name string, viewFn func(*ui.Context)) {
+	img := ui.Render(viewFn, 1480, 940, 1)
+	f, err := os.Create(name)
+	if err != nil {
+		panic(err)
+	}
+	defer f.Close()
+	if err := png.Encode(f, img); err != nil {
+		panic(err)
+	}
+	fmt.Println("wrote", name)
+}

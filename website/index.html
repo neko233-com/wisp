@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wisp — agent-native audio workstation</title>
+<meta name="description" content="Wisp 是一个 agent 原生的音频工作站：Go 引擎 + MyGo 原生 GPU 界面，Reaper 级工作流，内置 CLI 与 HTTP 桥给 agent。Windows x64。">
+<meta name="theme-color" content="#0f0f10">
+<meta property="og:title" content="Wisp 0.4.0">
+<meta property="og:description" content="Agent-native audio workstation. Go engine, native GPU UI, CLI and HTTP bridge.">
+<meta property="og:image" content="assets/preview.png">
+<link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="top">
+  <a class="brand" href="/">
+    <span class="mark">W</span>
+    <span class="name">WISP</span>
+    <span class="tag">v0.4.0</span>
+  </a>
+  <nav>
+    <a href="#download">下载</a>
+    <a href="#agent">Agent</a>
+    <a href="#library">素材库</a>
+    <a href="#formats">格式</a>
+    <a href="https://github.com/neko233-com/wisp" target="_blank" rel="noopener">GitHub</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <p class="eyebrow">Go · MyGo native GPU · CGO_ENABLED=0</p>
+    <h1>人和 agent<br>共用同一个工程。</h1>
+    <p class="lede">
+      Wisp 是对标 Reaper 的音频工作站：时间线、混音、MIDI、插件目录、离线渲染。
+      区别在于每一个动作同时也是一条命令 —— 窗口、HTTP 桥、<code>wisp</code> CLI
+      走同一份文档代码，共享同一份 undo。
+    </p>
+    <div class="cta">
+      <a class="btn primary" href="#download" data-scroll>下载 Windows x64</a>
+      <a class="btn ghost" href="https://github.com/neko233-com/wisp" target="_blank" rel="noopener">源码</a>
+    </div>
+    <p class="fine">Windows amd64 · 不提供 32 位 · 无 cgo 依赖 · 安装包 4.60 MB</p>
+  </section>
+
+  <section class="shots">
+    <figure class="shot">
+      <img src="assets/preview.png" alt="Wisp Arrange 视图" loading="eager">
+      <figcaption>Arrange — LCD 走带、条纹轨道头、片段预览</figcaption>
+    </figure>
+    <div class="shot-row">
+      <figure class="shot">
+        <img src="assets/preview-mixer.png" alt="Wisp Mixer 视图" loading="lazy">
+        <figcaption>Mixer — 沉浸式推子、0/-6/-12/-24 刻度、双电平</figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="assets/preview-library.png" alt="Wisp Library 视图" loading="lazy">
+        <figcaption>Library — 外置 CC0 素材，按需同步</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="listen" class="listen">
+    <h2>先听</h2>
+    <p class="sub">三个自带的工程，全部由内置引擎离线渲染。这里放的是 14 秒单声道节选，完整工程在发布包里。</p>
+    <div class="tracks">
+      <div class="track" data-src="assets/demo-neon-drive.wav" data-name="Neon Drive">
+        <button class="play" aria-label="播放 Neon Drive"><span>▶</span></button>
+        <div class="t-info">
+          <div class="t-name">Neon Drive</div>
+          <div class="t-meta">124 BPM · 合成主奏 · GM 鼓 · 延迟 + 磁带</div>
+        </div>
+        <div class="t-bar"><span></span></div>
+        <div class="t-time">0:00</div>
+      </div>
+      <div class="track" data-src="assets/demo-berlin-deep.wav" data-name="Berlin Deep">
+        <button class="play" aria-label="播放 Berlin Deep"><span>▶</span></button>
+        <div class="t-info">
+          <div class="t-name">Berlin Deep</div>
+          <div class="t-meta">128 BPM · 低频律动 · 压缩 + 限幅总线</div>
+        </div>
+        <div class="t-bar"><span></span></div>
+        <div class="t-time">0:00</div>
+      </div>
+      <div class="track" data-src="assets/demo-cinematic-drift.wav" data-name="Cinematic Drift">
+        <button class="play" aria-label="播放 Cinematic Drift"><span>▶</span></button>
+        <div class="t-info">
+          <div class="t-name">Cinematic Drift</div>
+          <div class="t-meta">76 BPM · 铺底 · Freeverb 大厅 · 音量自动化</div>
+        </div>
+        <div class="t-bar"><span></span></div>
+        <div class="t-time">0:00</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="download" class="download">
+    <h2>下载</h2>
+    <p class="sub">两个来源，自动选最快的那个。<span id="probe-status" class="probe">正在测速…</span></p>
+
+    <div id="files" class="files"></div>
+
+    <div class="mirror">
+      <div class="mirror-row">
+        <span class="label">当前源</span>
+        <select id="source-pick" aria-label="下载源"></select>
+        <button id="reprobe" class="btn small">重新测速</button>
+      </div>
+      <p class="fine" id="mirror-note">测速方式：对每个源的安装包发 Range 请求，取首字节耗时与被拒后的回退。结果只缓存在本机 30 分钟。</p>
+    </div>
+
+    <div class="cmd">
+      <div class="cmd-head"><span>或者用 CLI，一条命令就够</span></div>
+      <pre><code>wisp demo list
+wisp render examples\demos\neon-drive.wisp -o out.wav
+wisp library get --all</code></pre>
+    </div>
+  </section>
+
+  <section class="grid-section">
+    <h2>它不是“带 AI 的 DAW”</h2>
+    <div class="grid">
+      <article><h3>同一份文档代码</h3><p>窗口、桥、CLI 调用同一个 <code>session.Session</code>；agent 改的东西和人改的东西进同一条 undo 栈，不存在“AI 版本”的副本。</p></article>
+      <article><h3>纯 Go，cgo = 0</h3><p>没有 C 工具链，没有共享库插件加载器。子进程插件走 JSON lines，崩溃只掉一个插件，不带走宿主。</p></article>
+      <article><h3>静默子进程</h3><p>所有子进程带 <code>CREATE_NO_WINDOW</code>。加载插件时不会闪 cmd 窗口 —— 这是硬规则，有测试守着。</p></article>
+      <article><h3>工程互操作</h3><p>读 Reaper <code>.rpp</code>、读写 MIDI <code>.mid</code>、导入 Ableton <code>.als</code>。转换失败就报错，不写“看起来对”的文件。</p></article>
+      <article><h3>真实的信号链</h3><p>48 kHz float 图、EQ / 压缩 / 限制 / tape / chorus / delay / reverb、总线与音量自动化；三个 demo 渲染峰值必须在 0.05–1.0，静音即 bug。</p></article>
+      <article><h3>可验证的构建</h3><p><code>tools/checks.ps1</code> 一条命令跑 cgo 断言、build、vet、test、MyGo 帧生命周期检查；<code>oar ship</code> 用它做发布门禁。</p></article>
+    </div>
+  </section>
+
+  <section id="agent" class="agent">
+    <h2>给 agent 的接口</h2>
+    <div class="two-col">
+      <div>
+        <h3>HTTP 桥</h3>
+        <p>启动后写 <code>%AppData%\Wisp\agent.json</code>（url / token / pid），只有回环地址，带 bearer token。</p>
+        <pre><code>curl -s -H "Authorization: Bearer $TOKEN" $URL/state
+curl -s -H "Authorization: Bearer $TOKEN" $URL/exec \
+  -d '{"cmd":"demo.load","args":{"id":"berlin-deep"}}'
+curl -s -H "Authorization: Bearer $TOKEN" $URL/exec \
+  -d '{"cmd":"project.render","args":{"path":"D:\\out.wav"}}'</code></pre>
+        <p class="fine"><code>project.render</code> 立刻返回，后台渲染快照，UI 和 agent 都不会被卡住。</p>
+      </div>
+      <div>
+        <h3>headless CLI</h3>
+        <p>不需要窗口，也不需要安装：</p>
+        <pre><code>wisp state song.wisp
+wisp exec song.wisp bpm.set --arg bpm=140 --save
+wisp exec song.wisp track.add --arg name=Pad --arg kind=midi
+wisp convert song.rpp song.wisp
+wisp render song.wisp -o bounce.wav
+wisp library list</code></pre>
+        <p class="fine">退出码 0 / 1 / 2（ok / 失败 / 用法错误），<code>--json</code> 给机器读。</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="library" class="library">
+    <h2>素材库是外置的</h2>
+    <p class="sub">
+      Wisp 本体不带任何采样。素材放在独立公开仓库
+      <a href="https://github.com/neko233-com/wisp-open-library" target="_blank" rel="noopener">wisp-open-library</a>，
+      按需下载、SHA-256 校验、不做 submodule。
+    </p>
+    <div class="packs" id="packs">
+      <div class="pack"><h3>neon-kit</h3><p>kick / snare / closed + open hat / clap / rim</p><span>0.38 MB</span></div>
+      <div class="pack"><h3>deep-bass</h3><p>sub / reese / pluck / growl</p><span>0.97 MB</span></div>
+      <div class="pack"><h3>ambient-pads</h3><p>air / dark / glass，4 秒 loop</p><span>2.20 MB</span></div>
+      <div class="pack"><h3>tape-fx</h3><p>riser / impact / reverse noise / vinyl</p><span>1.83 MB</span></div>
+    </div>
+    <pre><code>wisp library index        # 有什么
+wisp library get --all    # 装到 %AppData%\Wisp\library</code></pre>
+  </section>
+
+  <section id="formats" class="formats">
+    <h2>格式</h2>
+    <table>
+      <thead><tr><th>格式</th><th>导入</th><th>导出</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td>.wisp</td><td class="ok">是</td><td class="ok">是</td><td>原生，全保真</td></tr>
+        <tr><td>.rpp</td><td class="ok">是</td><td class="ok">是</td><td>REAPER；速度、轨道名、音量/声像、片段、MIDI、WAVE 引用</td></tr>
+        <tr><td>.mid</td><td class="ok">是</td><td class="ok">是</td><td>SMF type 1，tempo 与轨道名 meta</td></tr>
+        <tr><td>.als</td><td class="ok">是</td><td class="no">否</td><td>Ableton；只进不出，避免写出引用不存在设备的 set</td></tr>
+      </tbody>
+    </table>
+  </section>
+</main>
+
+<footer>
+  <div>
+    <span class="mark small">W</span>
+    <span>Wisp 0.4.0 · Windows amd64 · CGO_ENABLED=0</span>
+  </div>
+  <div class="links">
+    <a href="https://github.com/neko233-com/wisp" target="_blank" rel="noopener">源码</a>
+    <a href="https://github.com/neko233-com/wisp-open-library" target="_blank" rel="noopener">素材库</a>
+    <a href="https://github.com/neko233-com/OpenAgentRule" target="_blank" rel="noopener">开发规范</a>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

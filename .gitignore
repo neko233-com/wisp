@@ -12,7 +12,8 @@ Wisp*.dmg
 /plugins/*/
 !/plugins/README.md
 
-# Audio and project scratch output
+# Audio and project scratch output (site demo excerpts are rendered by
+# tools/site.ps1, not committed)
 *.wav
 !/testdata/**/*.wav
 /exports/
@@ -29,3 +30,11 @@ Thumbs.db
 .vscode/
 *.swp
 *~
+
+# Cloudflare deploy scratch (Build Output written by `cf deploy`)
+/.cloudflare/
+
+# Website release binaries are staged by tools/site.ps1 from build/, never
+# committed: the release assets live on GitHub and on the CDN.
+/website/download/*.exe
+/website/download/*.zip

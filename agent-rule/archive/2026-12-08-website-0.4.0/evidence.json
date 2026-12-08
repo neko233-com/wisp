@@ -1,0 +1,31 @@
+{
+  "items": [
+    {
+      "id": "ev-001",
+      "type": "log",
+      "path": "evidence/001.log",
+      "original_name": "site-domain.log",
+      "sha256": "5cb90414c58594dc1a41552c4b255c7761a8f7472fdfc6e62025190f5c1eaa87",
+      "description": "https://wisp.neko233.com end to end: / 200, /app.js current (64KB probe budget, one probe per source), /sources.json 3 files, /download/wisp.exe 7.33 MB",
+      "added_at": "2026-12-08T07:52:39.2987118Z"
+    },
+    {
+      "id": "ev-002",
+      "type": "build",
+      "path": "evidence/002.log",
+      "original_name": "checks-website.log",
+      "sha256": "f9b04c42b6a48e377c3c96393466b51ba135147cbef88ade16621c69fcabae7d",
+      "description": "checks.ps1 after the website change: build, cgo=0, vet, test, mygo vet clean",
+      "added_at": "2026-12-08T07:52:39.5031346Z"
+    },
+    {
+      "id": "ev-003",
+      "type": "audio",
+      "path": "evidence/003.wav",
+      "original_name": "demo-neon-drive.wav",
+      "sha256": "c6fb5adba402bae224e6f15a42bcc6a8dfb7e6745e9e292f6dc76a9686593317",
+      "description": "14s mono 16-bit excerpt of Neon Drive (124 BPM) rendered by the shipped engine, served at /assets/demo-neon-drive.wav and playable on the site",
+      "added_at": "2026-12-08T07:56:20.7611518Z"
+    }
+  ]
+}

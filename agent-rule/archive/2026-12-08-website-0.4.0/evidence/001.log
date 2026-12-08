@@ -1,0 +1,4 @@
+GET / -> 200 bytes=8489
+GET /app.js -> 200 probeBudget64KB=True oneProbePerSource=True
+GET /sources.json -> 200 files=3
+GET /download/wisp.exe -> 200 bytes=7689216

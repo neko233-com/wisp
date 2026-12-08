@@ -1,0 +1,61 @@
+{
+  "version": "0.4.0",
+  "released": "2026-12-08",
+  "note": "Sources are tried in order of measured latency; the first reachable one wins.",
+  "files": {
+    "setup": {
+      "label": "Windows installer",
+      "name": "wisp-setup-0.4.0-amd64.exe",
+      "size": "4.58 MB",
+      "note": "Start Menu entry, uninstaller, per-user install",
+      "sources": [
+        {
+          "id": "cf",
+          "label": "Cloudflare CDN",
+          "url": "download/wisp-setup-0.4.0-amd64.exe"
+        },
+        {
+          "id": "github",
+          "label": "GitHub Releases",
+          "url": "https://github.com/neko233-com/wisp/releases/download/v0.4.0/wisp-setup-0.4.0-amd64.exe"
+        }
+      ]
+    },
+    "portable": {
+      "label": "Portable zip",
+      "name": "wisp-0.4.0-win64-portable.zip",
+      "size": "7.79 MB",
+      "note": "Wisp.exe + wisp.exe + plugins + three demos, no install",
+      "sources": [
+        {
+          "id": "cf",
+          "label": "Cloudflare CDN",
+          "url": "download/wisp-0.4.0-win64-portable.zip"
+        },
+        {
+          "id": "github",
+          "label": "GitHub Releases",
+          "url": "https://github.com/neko233-com/wisp/releases/download/v0.4.0/wisp-0.4.0-win64-portable.zip"
+        }
+      ]
+    },
+    "cli": {
+      "label": "Agent CLI",
+      "name": "wisp.exe",
+      "size": "7.33 MB",
+      "note": "Single binary, drop next to any project",
+      "sources": [
+        {
+          "id": "cf",
+          "label": "Cloudflare CDN",
+          "url": "download/wisp.exe"
+        },
+        {
+          "id": "github",
+          "label": "GitHub Releases",
+          "url": "https://github.com/neko233-com/wisp/releases/download/v0.4.0/wisp.exe"
+        }
+      ]
+    }
+  }
+}

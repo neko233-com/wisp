@@ -33,3 +33,14 @@
 {"id":"70d0b1e9ff2ba2bd30226cabe034d9ad","time":"2026-12-08T07:18:33.1035092Z","action":"evidence","change":"sample-library","details":"ev-004 screenshot"}
 {"id":"63eada5eca4d017824f53ec5cf39a36a","time":"2026-12-08T07:18:33.2764745Z","action":"evidence","change":"sample-library","details":"ev-005 build"}
 {"id":"6b7fb2b4206c1f106c022156b17e8568","time":"2026-12-08T07:18:37.3635905Z","action":"archived","change":"sample-library","agent":"wisp-dev","details":"2026-12-08-sample-library"}
+{"id":"e38bf29206b966b2643d6a374ba8162f","time":"2026-12-08T07:51:07.0650413Z","action":"proposed","change":"website-0.4.0","details":"website"}
+{"id":"e84c434ae676ae21b8ce8f05ccc25370","time":"2026-12-08T07:52:39.36537Z","action":"evidence","change":"website-0.4.0","details":"ev-001 log"}
+{"id":"78a858321ed2f80dc40fa93fbf3f135e","time":"2026-12-08T07:52:39.5896298Z","action":"evidence","change":"website-0.4.0","details":"ev-002 build"}
+{"id":"66244c12bd1d81fbff2120cb18174d0d","time":"2026-12-08T07:56:20.8098915Z","action":"evidence","change":"website-0.4.0","details":"ev-003 audio"}
+{"id":"eaea689c1e0d7f2213b6070915b2691b","time":"2026-12-08T07:56:24.6513789Z","action":"completed-task","change":"website-0.4.0","agent":"agent","details":"1.1"}
+{"id":"b7ecd3a99d722292c480c5d4507cdf8e","time":"2026-12-08T07:56:24.7452338Z","action":"completed-task","change":"website-0.4.0","agent":"agent","details":"1.2"}
+{"id":"f73f93236499367bedc7779206b3647d","time":"2026-12-08T07:56:24.8483205Z","action":"completed-task","change":"website-0.4.0","agent":"agent","details":"1.3"}
+{"id":"bbb803faa6e8c2cf37c43ddebaa34cd6","time":"2026-12-08T07:56:24.946543Z","action":"completed-task","change":"website-0.4.0","agent":"agent","details":"1.4"}
+{"id":"8ed4379a63337ec964ea3abe21890113","time":"2026-12-08T07:56:25.084601Z","action":"completed-task","change":"website-0.4.0","agent":"agent","details":"2.1"}
+{"id":"d478356c7ebef298bd4db312191afece","time":"2026-12-08T07:56:25.1813206Z","action":"completed-task","change":"website-0.4.0","agent":"agent","details":"2.2"}
+{"id":"6b1225097826ef0d77d9dab829c155c7","time":"2026-12-08T07:56:25.3628085Z","action":"archived","change":"website-0.4.0","agent":"agent","details":"2026-12-08-website-0.4.0"}

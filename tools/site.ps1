@@ -1,0 +1,95 @@
+# Stages the release binaries into website/download and publishes the site.
+#
+# The binaries are build output, so they are never committed: this script is the
+# only way they reach the site, and it copies exactly the three files the page
+# lists. Run after tools/package.ps1.
+#
+#   pwsh tools/site.ps1            # stage only
+#   pwsh tools/site.ps1 -Deploy    # stage and publish with cf
+param(
+    [switch]$Deploy,
+    [switch]$RefreshDemos
+)
+
+$ErrorActionPreference = "Stop"
+Set-Location (Split-Path -Parent $PSScriptRoot)
+
+$version = (Get-Content mygo.json -Raw | ConvertFrom-Json).version
+$slug = "wisp"
+$assets = @(
+    @{ from = "build/windows-amd64/$slug-setup-$version-amd64.exe"; to = "$slug-setup-$version-amd64.exe" },
+    @{ from = "build/$slug-$version-win64-portable.zip";            to = "$slug-$version-win64-portable.zip" },
+    @{ from = "build/windows-amd64/$slug.exe";                      to = "$slug.exe" }
+)
+
+New-Item -ItemType Directory -Force website/download | Out-Null
+foreach ($a in $assets) {
+    if (-not (Test-Path $a.from)) {
+        throw "missing build output: $($a.from) (run tools/package.ps1 first)"
+    }
+    Copy-Item $a.from "website/download/$($a.to)" -Force
+    $mb = [math]::Round((Get-Item $a.from).Length / 1MB, 2)
+    if ($mb -lt 0.01) { $mb = 0.01 }
+    Write-Host ("staged {0} ({1} MB)" -f $a.to, $mb)
+}
+
+# sources.json drives both the file list and the mirror probe; keep its version
+# and sizes in step with what was just staged.
+$srcPath = "website/sources.json"
+$src = Get-Content $srcPath -Raw | ConvertFrom-Json
+$src.version = $version
+$src.released = (Get-Date).ToString("yyyy-MM-dd")
+foreach ($key in $src.files.PSObject.Properties.Name) {
+    $file = $src.files.$key
+    # File names carry the version; keep them in step or the links 404.
+    $file.name = $file.name -replace '\d+\.\d+\.\d+', $version
+    $staged = "website/download/$($file.name)"
+    if (Test-Path $staged) {
+        $mb = [math]::Round((Get-Item $staged).Length / 1MB, 2)
+        if ($mb -lt 0.01) { $mb = 0.01 }
+        $file.size = "$mb MB"
+    }
+    foreach ($s in $file.sources) {
+        if ($s.url -notmatch '^https?://') { $s.url = "download/$($file.name)" }
+    }
+}
+$src | ConvertTo-Json -Depth 8 | Set-Content $srcPath -Encoding utf8
+Write-Host "updated $srcPath for $version"
+
+# Demo excerpts: rendered by the shipped CLI, mixed to mono 16-bit by
+# tools/clip so the page plays them without pulling 8 MB each. Cached in
+# website/assets — pass -RefreshDemos after the engine changes.
+$demos = @(
+    @{ id = "neon-drive"; from = 0; to = 32 },
+    @{ id = "berlin-deep"; from = 0; to = 32 },
+    @{ id = "cinematic-drift"; from = 16; to = 48 }
+)
+$cli = "build/windows-amd64/$slug.exe"
+$missing = -not (Test-Path "website/assets/demo-neon-drive.wav")
+if ($RefreshDemos -or $missing) {
+    if (-not (Test-Path $cli)) { throw "missing $cli (run tools/package.ps1 first)" }
+    $tmp = Join-Path $env:TEMP "wisp-site"
+    New-Item -ItemType Directory -Force $tmp | Out-Null
+    foreach ($d in $demos) {
+        $proj = Join-Path $tmp "$($d.id).wisp"
+        $wav = Join-Path $tmp "$($d.id).wav"
+        & $cli demo $d.id -o $proj | Out-Null
+        & $cli render $proj -o $wav --from $d.from --to $d.to | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "render failed for $($d.id)" }
+        go run ./tools/clip -in $wav -out "website/assets/demo-$($d.id).wav" -sec 14
+        if ($LASTEXITCODE -ne 0) { throw "clip failed for $($d.id)" }
+    }
+} else {
+    Write-Host "demo excerpts already staged (use -RefreshDemos to rebuild)"
+}
+
+if (-not $Deploy) {
+    Write-Host "staged site; run with -Deploy to publish"
+    exit 0
+}
+
+# cf, not wrangler: the CLI in use. `cf pages deploy` rejects legacy Pages
+# projects, so this publishes as a Worker with static assets.
+cf deploy website
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+Write-Host "published https://wisp.neko233.com"

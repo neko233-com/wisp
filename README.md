@@ -14,6 +14,12 @@ is platform neutral — nothing here is macOS-only chrome.
 
 ![Wisp mixer](preview-mixer.png)
 
+## Download
+
+- Site: **https://wisp.neko233.com** (mirror picker measures every source and
+  hands you the fastest one)
+- Release assets: **https://github.com/neko233-com/wisp/releases/tag/v0.4.0**
+
 ## Platform
 
 - Verified target: **Windows amd64**. Built and tested with Go 1.27, MyGo v0.11.

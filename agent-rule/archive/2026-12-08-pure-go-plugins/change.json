@@ -1,0 +1,11 @@
+{
+  "id": "pure-go-plugins",
+  "capability": "plugins",
+  "profile": "audio",
+  "visual": false,
+  "stream": "runtime",
+  "scope": [
+    "internal/plugins/**;docs/PLUGIN.md;README.md;AGENTS.md;tools/**;agent-rule/project.json"
+  ],
+  "created_at": "2026-12-08T07:09:38.0311389Z"
+}

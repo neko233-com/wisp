@@ -10,21 +10,9 @@
   "ship": {
     "steps": [
       {
-        "name": "build",
-        "label": "go build ./...",
-        "run": "go build ./...",
-        "evidence": "build"
-      },
-      {
-        "name": "test",
-        "label": "go test ./...",
-        "run": "go test ./...",
-        "evidence": "log"
-      },
-      {
-        "name": "vet",
-        "label": "go vet ./... + mygo vet",
-        "run": "go vet ./... && go tool mygo vet",
+        "name": "checks",
+        "label": "pwsh tools/checks.ps1 (cgo=0, build, vet, test, mygo vet)",
+        "run": "pwsh tools/checks.ps1",
         "evidence": "log"
       },
       {

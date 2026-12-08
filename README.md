@@ -18,6 +18,8 @@ is platform neutral — nothing here is macOS-only chrome.
 
 - Verified target: **Windows amd64**. Built and tested with Go 1.27, MyGo v0.11.
 - **No 32-bit build.** `GOARCH=386` is unsupported; do not ship it.
+- **`CGO_ENABLED=0`.** No cgo, no C ABI, no shared-library plugins. If `go list`
+  ever reports a `CgoFile`, the build is wrong.
 - Linux/macOS build from the same sources (audio backend is stubbed there), but
   they are not part of the current verification gate.
 
@@ -32,10 +34,11 @@ is platform neutral — nothing here is macOS-only chrome.
 - **Engine** — 48 kHz float graph, polyphonic synth and GM drum kit, biquad EQ,
   compressor, limiter, tape, chorus, delay, Freeverb, per-track and master FX,
   buses, automation, 24-bit WAV render.
-- **Plugins** — a folder scan at start: `plugins/<id>/plugin.json` with a shared
-  library (C ABI) or an out-of-process process (JSON lines). Drop a folder next
-  to the binary and it loads; the seven built-in effects go through the same
-  interface, so a folder plugin is not a second-class citizen. See
+- **Plugins** — a folder scan at start: `plugins/<id>/plugin.json` with an
+  out-of-process child speaking JSON lines (any language). Drop a folder next to
+  the binary and it loads; the seven built-in effects go through the same
+  interface, so a folder plugin is not a second-class citizen. Wisp is pure Go
+  with `CGO_ENABLED=0`, so shared libraries are rejected on purpose — see
   [docs/PLUGIN.md](docs/PLUGIN.md). Child processes are started hidden — no
   console windows flash while plugins load.
 - **Formats** — `.wisp` native, plus REAPER `.rpp` and Standard MIDI `.mid`
@@ -143,7 +146,7 @@ internal/model       .wisp project format, notes, envelopes, repair
 internal/dsp         filters, ADSR, reverb, dynamics, saturation
 internal/sound       synth and drum kit behind one Instrument interface
 internal/audio       WAV I/O, scheduler, graph, offline render, waveOut backend
-internal/plugins     registry, built-in FX, DLL loader, exec protocol, hidden children
+internal/plugins     registry, built-in FX, exec protocol, hidden children
 internal/formats     RPP / SMF / ALS import and export
 internal/session     document state, undo, commands, export
 internal/cli         the `wisp` command surface
@@ -171,5 +174,4 @@ Evidence for the 0.4.0 changes is in `docs/evidence/` and `testdata/evidence/`.
 
 - waveOut latency (~64 ms); no ASIO/WASAPI yet.
 - No recording, no time stretching, no automation beyond volume.
-- DLL plugins load on Windows only; macOS would need a dylib loader.
 - `.als` is import-only by design.

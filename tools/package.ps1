@@ -2,6 +2,7 @@
 # fresh install can be tried with File > Open (or a plugin drop) right away.
 $ErrorActionPreference = "Stop"
 Set-Location (Split-Path -Parent $PSScriptRoot)
+$env:CGO_ENABLED = "0"
 
 go tool mygo build
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

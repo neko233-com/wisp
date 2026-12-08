@@ -20,6 +20,9 @@ equal: if you add a feature for one, add the command for the other.
 
 - Verified target is **Windows amd64** only. Never ship or test a 32-bit build
   (`GOARCH=386`); it is out of scope.
+- **`CGO_ENABLED=0` is a hard rule.** No `import "C"`, no cgo dependency, no
+  shared-library plugin loader. `go list -f '{{.CgoFiles}}' ./...` must stay
+  empty; `tools/checks.ps1` fails the gate if it does not.
 - The UI must stay platform neutral: no macOS-only chrome or window effects.
 - Every child process goes through `hideWindow` (`internal/plugins/proc_*.go`).
   A spawn that can flash a console window is a bug, not a cosmetic issue.
@@ -52,7 +55,7 @@ exports explicit errors rather than writing a file that looks valid.
 Before saying a change is done:
 
 ```bash
-go build ./... && go vet ./... && go test ./... && go tool mygo vet
+pwsh tools/checks.ps1      # CGO_ENABLED=0 + build + vet + test + mygo vet
 ```
 
 `go tool mygo vet` catches elements captured across frames, the most common way
@@ -70,10 +73,11 @@ pwsh tools/package.ps1     # build/windows-amd64/{Wisp.exe,wisp.exe,plugins,demo
 
 ## Plugins
 
-`plugins/<id>/plugin.json` is the contract. Shared libraries export the flat C
-ABI in `docs/PLUGIN.md`; out-of-process plugins speak JSON lines. A failing
-plugin is bypassed and logged, never fatal. When adding a plugin kind, keep the
-folder scan (`Registry.Scan`) the single discovery point.
+`plugins/<id>/plugin.json` is the contract. Only out-of-process plugins speak
+JSON lines (`docs/PLUGIN.md`); a shared-library `entry` is rejected by design
+because the binary is cgo-free. A failing plugin is bypassed and logged, never
+fatal. When adding a plugin kind, keep the folder scan (`Registry.Scan`) the
+single discovery point.
 
 ## Style
 

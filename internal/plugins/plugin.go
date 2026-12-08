@@ -71,7 +71,7 @@ type Processor interface {
 // Descriptor is a loadable plugin.
 type Descriptor struct {
 	Info
-	Source string // "builtin", "dll", "exec"
+	Source string // "builtin" or "exec" only
 	Path   string // file or folder the plugin came from
 	// New creates an instance. It may fail when a library or process is gone.
 	New func() (Processor, error)
@@ -260,14 +260,11 @@ func (r *Registry) Scan(root string) {
 		case m.Exec != nil && len(m.Exec) > 0:
 			r.Register(Descriptor{Info: info, Source: "exec", Path: dir, New: execFactory(dir, m, info)})
 		case m.Entry != "":
-			factory, err := dllFactory(filepath.Join(dir, m.Entry), info)
-			if err != nil {
-				r.addErr(dir, err)
-				continue
-			}
-			r.Register(Descriptor{Info: info, Source: "dll", Path: dir, New: factory})
+			// Wisp is pure Go with cgo disabled: a shared library would need a C
+			// ABI and a foreign call per block. Say so instead of half-loading.
+			r.addErr(dir, errors.New("shared-library plugins are unsupported (Wisp builds with CGO_ENABLED=0); use \"exec\""))
 		default:
-			r.addErr(dir, errors.New("plugin.json needs either entry or exec"))
+			r.addErr(dir, errors.New("plugin.json needs exec"))
 		}
 	}
 }

@@ -21,3 +21,8 @@
 {"id":"0b30aac972e69e819a4e3eea1e0363a2","time":"2026-12-08T04:08:54.7181308Z","action":"evidence","change":"release-0.4.0","details":"ev-001 audio"}
 {"id":"a2309c0f33145cfc632ddd43b55e468f","time":"2026-12-08T04:08:54.948991Z","action":"evidence","change":"release-0.4.0","details":"ev-002 log"}
 {"id":"1f7be1f66ee5ec1db6f3b1fbb4f1597d","time":"2026-12-08T04:10:31.9911157Z","action":"archived","change":"release-0.4.0","agent":"wisp-dev","details":"2026-12-08-release-0.4.0"}
+{"id":"a208588460c120be9d4db75b68e29b88","time":"2026-12-08T07:09:38.0845435Z","action":"proposed","change":"pure-go-plugins","details":"plugins"}
+{"id":"9f66289717cebcb68330b17f36b11ee2","time":"2026-12-08T07:10:50.3571533Z","action":"evidence","change":"pure-go-plugins","details":"ev-001 log"}
+{"id":"05d0f0f141206dc04468647cd5ede2c5","time":"2026-12-08T07:10:50.5082297Z","action":"evidence","change":"pure-go-plugins","details":"ev-002 build"}
+{"id":"8328326ca8fe8988628b01a5064f02b1","time":"2026-12-08T07:10:54.7692838Z","action":"evidence","change":"pure-go-plugins","details":"ev-003 audio"}
+{"id":"17d9c0a38b20ebf839ab923fe88bd3be","time":"2026-12-08T07:11:00.0386577Z","action":"archived","change":"pure-go-plugins","agent":"wisp-dev","details":"2026-12-08-pure-go-plugins"}

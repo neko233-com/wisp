@@ -1,0 +1,31 @@
+{
+  "items": [
+    {
+      "id": "ev-001",
+      "type": "log",
+      "path": "evidence/001.log",
+      "original_name": "checks-cgo0.log",
+      "sha256": "85b0838329afc7a5d7a04c3bfee091d98444627ee553be8bba549f1cc6fd3ba6",
+      "description": "CGO_ENABLED=0 gate: build, no CgoFile, vet, test, mygo vet clean",
+      "added_at": "2026-12-08T07:10:50.3086874Z"
+    },
+    {
+      "id": "ev-002",
+      "type": "build",
+      "path": "evidence/002.log",
+      "original_name": "package-cgo0.log",
+      "sha256": "baaf26f9e64cd69cc5770d32964a2f7536e379846e08fd7408082b471365228b",
+      "description": "mygo build + package with CGO_ENABLED=0: Wisp.exe 13.1 MB, installer 4.4 MB, wisp.exe staged",
+      "added_at": "2026-12-08T07:10:50.451309Z"
+    },
+    {
+      "id": "ev-003",
+      "type": "audio",
+      "path": "evidence/003.wav",
+      "original_name": "bounce-proof.wav",
+      "sha256": "37b97b70bcae2a28c71f4a60161c2815ce3d6c879ecd8cf819dab4121ae94ac7",
+      "description": "Bounce still audible with CGO_ENABLED=0 build",
+      "added_at": "2026-12-08T07:10:54.7187066Z"
+    }
+  ]
+}

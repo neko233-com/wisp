@@ -4,11 +4,20 @@ A plugin is a folder under `plugins/` with a `plugin.json`. Wisp scans that
 folder at start, registers what it finds, and lists it in the Plugins panel and
 in `plugin.list` over the agent bridge.
 
+**Wisp is pure Go with `CGO_ENABLED=0`, so there is no shared-library path.**
+A `.dll` / `.so` / `.dylib` entry is rejected at scan time with an explicit
+error. Plugins are either built in (Go, in `internal/plugins/builtin.go`) or an
+out-of-process child that speaks JSON lines — which also means a plugin can be
+written in any language, crashed without taking the DAW down, and run in its own
+memory space.
+
 ```
 plugins/lofi-dust/
   plugin.json
-  lofi-dust.dll          # shared library (entry)
+  main.py               # whatever your exec command runs
 ```
+
+## plugin.json
 
 ```json
 {
@@ -20,7 +29,7 @@ plugins/lofi-dust/
   "kind": "fx",
   "description": "Bit crush plus wow and flutter.",
   "realtime": true,
-  "entry": "lofi-dust.dll",
+  "exec": ["python", "main.py"],
   "params": [
     { "id": "depth", "name": "Depth", "min": 0, "max": 1, "default": 0.5 },
     { "id": "wow", "name": "Wow", "min": 0, "max": 1, "default": 0.2, "unit": "s" }
@@ -29,72 +38,21 @@ plugins/lofi-dust/
 ```
 
 Fields: `id` (unique, namespaced by you), `name`, `vendor`, `version`,
-`description`, `api` (must be `1` when present), `kind` (`fx` today), `entry`
-(shared library relative to the folder) **or** `exec` (a child-process command),
-`realtime` (default `true`), and `params` (the knobs the mixers and the agent
-can turn).
+`description`, `api` (must be `1` when present), `kind` (`fx` today), `exec`
+(the child-process command, required), `realtime` (default `true`), and
+`params` (the knobs the mixers and the agent can turn).
 
-## Option A — shared library (fastest)
+An `entry` field is an error, not a fallback:
 
-Export these symbols with C linkage. Everything is flat on purpose: no host
-structs, no callbacks, no C++ objects crossing the boundary.
-
-```c
-int32_t wisp_plugin_api(void);                                  /* return 1 */
-void*   wisp_plugin_create(void);                               /* instance */
-void    wisp_plugin_process(void* inst, float* buf, int32_t frames, int32_t channels);
-void    wisp_plugin_set_param(void* inst, const char* id, float value);
-void    wisp_plugin_reset(void* inst);                          /* optional */
-void    wisp_plugin_destroy(void* inst);
+```
+shared-library plugins are unsupported (Wisp builds with CGO_ENABLED=0); use "exec"
 ```
 
-`buf` is interleaved stereo float32 in place: the plugin reads and writes it.
-`frames` counts sample frames, so `buf` holds `frames * channels` floats.
-`set_param` may be called from the audio thread; do not allocate or lock there.
+## The exec protocol
 
-Minimal C++ that passes audio through but honours a gain knob:
-
-```cpp
-#include <cstdint>
-#include <cstring>
-#include <map>
-
-struct Inst { std::map<std::string, float> p; };
-
-extern "C" {
-
-int32_t wisp_plugin_api() { return 1; }
-void* wisp_plugin_create() { return new Inst(); }
-
-void wisp_plugin_process(void* raw, float* buf, int32_t frames, int32_t ch) {
-  Inst* in = (Inst*)raw;
-  float g = in->p.count("gain") ? in->p["gain"] : 1.0f;
-  for (int32_t i = 0; i < frames * ch; i++) buf[i] *= g;
-}
-
-void wisp_plugin_set_param(void* raw, const char* id, float v) {
-  ((Inst*)raw)->p[id] = v;
-}
-
-void wisp_plugin_reset(void*) {}
-void wisp_plugin_destroy(void* raw) { delete (Inst*)raw; }
-
-}
-```
-
-Build it as a DLL (`clang++ -shared -O2 lofi.cpp -o lofi.dll` with MSVC, or
-`gcc -shared` on Linux/macOS) and point `entry` at the file.
-
-## Option B — out-of-process (any language)
-
-Set `exec` instead of `entry`. Wisp starts the command with the plugin folder as
-the working directory and talks newline-delimited JSON over stdin/stdout.
-
-```json
-{ "id": "acme.py-drive", "name": "Py Drive", "api": 1, "kind": "fx",
-  "exec": ["python", "main.py"],
-  "params": [{ "id": "drive", "name": "Drive", "min": 0, "max": 10, "default": 3 }] }
-```
+Wisp starts the command with the plugin folder as the working directory and
+talks newline-delimited JSON over stdin/stdout. The child is started hidden —
+no console window flashes on Windows.
 
 Host to plugin:
 
@@ -120,6 +78,15 @@ Rules that keep the session alive:
 
 A working Python example lives in `examples/plugins/py-drive/`.
 
+## Why no shared library
+
+- `CGO_ENABLED=0` is a project rule, not a build flag of convenience: it keeps
+  the binary static, cross-compilable, and free of a loader that can crash the
+  audio thread.
+- A C ABI would pin the plugin to a Go runtime layout and to one OS at a time.
+- A foreign call in the audio callback is an allocation and a lock away from a
+  dropout. A child process costs a pipe and cannot corrupt the host.
+
 ## Testing a plugin without the UI
 
 ```bash
@@ -139,4 +106,12 @@ Then put it on a track and render:
 ```bash
 curl -H "Authorization: Bearer $TOKEN" $URL/exec \
   -d '{"cmd":"fx.add","args":{"target":"master","plugin":"acme.lofi"}}'
+```
+
+Or entirely headless:
+
+```bash
+wisp plugins
+wisp exec song.wisp fx.add --arg target=master --arg plugin=acme.lofi --save
+wisp render song.wisp -o out.wav
 ```

@@ -7,12 +7,16 @@
   const PROBE_BYTES = 64 * 1024;
   const PROBE_TIMEOUT = 6000;
 
-  // Button wording per form; the file itself comes from sources.json.
+  // Button wording per form; the file itself comes from sources.json. Each entry
+  // is [i18n key, Chinese fallback] so a language switch can repaint it.
   const FORM_TEXT = {
-    setup: "下载 Windows x64",
-    portable: "下载便携版",
-    cli: "下载 wisp.exe",
+    setup: ["ui.form.setup", "下载 Windows x64"],
+    portable: ["ui.form.portable", "下载便携版"],
+    cli: ["ui.form.cli", "下载 wisp.exe"],
   };
+
+  const t = (key, fallback) =>
+    window.WispI18N ? window.WispI18N.t(key, fallback) : fallback;
 
   const el = {
     pick: document.getElementById("source-pick"),
@@ -156,7 +160,9 @@
     for (const b of el.buttons) {
       b.a.setAttribute("href", href);
       b.a.setAttribute("download", file.name);
-      b.text.textContent = `${FORM_TEXT[form] || file.label} · ${file.size}`;
+      const [key, fallback] = FORM_TEXT[form] || [];
+      const label = key ? t(key, fallback) : file.label;
+      b.text.textContent = `${label} · ${file.size}`;
     }
 
     for (const group of el.tabs) {
@@ -169,26 +175,32 @@
   function paintStatus() {
     const ids = Object.keys(results);
     if (!ids.length) {
-      el.status.textContent = "正在测速…";
+      el.status.textContent = t("ui.probing", "正在测速…");
       el.status.className = "probe";
-      el.note.textContent =
-        "下载链接已经可用（默认指向 GitHub Releases）；测速完成后会切到最快的源。";
+      el.note.textContent = t(
+        "ui.probing.note",
+        "下载链接已经可用（默认指向 GitHub Releases）；测速完成后会切到最快的源。"
+      );
       return;
     }
 
     const best = chosen || bestSource();
     if (!best) {
-      el.status.textContent = "所有源都不可达，已回退 GitHub";
+      el.status.textContent = t("ui.dead", "所有源都不可达，已回退 GitHub");
       el.status.className = "probe failed";
-      el.note.textContent =
-        "探测没能完成（可能是网络或跨域限制）。链接仍然有效，指向 GitHub Releases。";
+      el.note.textContent = t(
+        "ui.dead.note",
+        "探测没能完成（可能是网络或跨域限制）。链接仍然有效，指向 GitHub Releases。"
+      );
       return;
     }
     const src = sourceById(best.id);
-    el.status.textContent = `最快 ${src ? src.label : best.id} · ${fmtMs(best.ms)}`;
+    el.status.textContent = `${t("ui.best", "最快")} ${src ? src.label : best.id} · ${fmtMs(best.ms)}`;
     el.status.className = "probe done";
-    el.note.textContent =
-      "测速方式：每个源探一次，读回前 64 KB 计时（不支持 Range 的源读到 64 KB 立即断开）；结果只缓存在本机 30 分钟。换源不改变文件。";
+    el.note.textContent = t(
+      "ui.done.note",
+      "测速方式：每个源探一次，读回前 64 KB 计时（不支持 Range 的源读到 64 KB 立即断开）；结果只缓存在本机 30 分钟。换源不改变文件。"
+    );
   }
 
   function paintPicker() {
@@ -206,9 +218,9 @@
       const label = src ? src.label : id;
       opt.textContent =
         best && best.id === id
-          ? `${label}（最快）`
+          ? `${label}${t("ui.opt.best", "（最快）")}`
           : r && !r.ok
-            ? `${label}（不可达）`
+            ? `${label}${t("ui.opt.dead", "（不可达）")}`
             : label;
       el.pick.append(opt);
     }
@@ -232,10 +244,16 @@
       await probeAll(force);
       paint();
     } catch (err) {
-      el.status.textContent = "清单加载失败：" + err.message;
+      el.status.textContent = t("ui.manifestFail", "清单加载失败：") + err.message;
       el.status.className = "probe failed";
     }
   }
+
+  // The language switch rewrites static copy itself; dynamic strings like the
+  // button size and the probe line have to be rebuilt here.
+  document.addEventListener("wisp:lang", () => {
+    if (manifest) paint();
+  });
 
   for (const group of el.tabs) {
     group.addEventListener("click", (e) => {
@@ -284,7 +302,9 @@
         ta.remove();
       }
       const old = btn.textContent;
-      btn.textContent = "已复制";
+      btn.textContent = window.WispI18N
+        ? window.WispI18N.t("ui.copied", "已复制")
+        : "已复制";
       setTimeout(() => { btn.textContent = old; }, 1400);
     });
   }

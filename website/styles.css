@@ -86,7 +86,24 @@ code {
 .top nav { display: flex; gap: 22px; font-size: 14.5px; color: var(--ink-2); }
 .top nav a:hover { color: var(--ink); }
 
-.top-right { margin-left: auto; }
+.top-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+
+/* Language toggle: a quiet text button next to the GitHub pill. */
+.lang {
+  height: 32px;
+  min-width: 42px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: none;
+  color: var(--ink-3);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+.lang:hover { color: var(--ink); border-color: var(--line-2); background: #fff; }
 
 .pill {
   display: inline-flex;

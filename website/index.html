@@ -21,13 +21,14 @@
     <span class="ver">0.4.0</span>
   </a>
   <nav>
-    <a href="#views">视图</a>
-    <a href="#listen">试听</a>
-    <a href="#agent">Agent</a>
-    <a href="#library">素材库</a>
-    <a href="#formats">格式</a>
+    <a href="#views" data-i18n="nav.views">视图</a>
+    <a href="#listen" data-i18n="nav.listen">试听</a>
+    <a href="#agent" data-i18n="nav.agent">Agent</a>
+    <a href="#library" data-i18n="nav.library">素材库</a>
+    <a href="#formats" data-i18n="nav.formats">格式</a>
   </nav>
   <div class="top-right">
+    <button class="lang" type="button" data-lang-btn="en" aria-label="Switch to English">EN</button>
     <a class="pill" href="https://github.com/neko233-com/wisp" target="_blank" rel="noopener">
       <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
       GitHub
@@ -37,75 +38,75 @@
 
 <main>
   <section class="hero">
-    <p class="eyebrow"><span class="dot"></span>Wisp · agent 原生的音频工作站</p>
-    <h1>人和 agent，<br>共用同一个工程。</h1>
-    <p class="lede">时间线、混音、MIDI、插件目录、离线渲染。区别在于每个动作同时也是一条命令：窗口、HTTP 桥和 <code>wisp</code> CLI 走同一份代码，共享同一份 undo。</p>
+    <p class="eyebrow"><span class="dot"></span><span data-i18n="hero.eyebrow">Wisp · agent 原生的音频工作站</span></p>
+    <h1 data-i18n="hero.title">人和 agent，<br>共用同一个工程。</h1>
+    <p class="lede" data-i18n="hero.lede">时间线、混音、MIDI、插件目录、离线渲染。区别在于每个动作同时也是一条命令：窗口、HTTP 桥和 <code>wisp</code> CLI 走同一份代码，共享同一份 undo。</p>
 
     <div class="dl">
-      <div class="tabs" id="dl-tabs" role="tablist" aria-label="下载形态">
-        <button role="tab" data-form="setup" aria-selected="true">安装包</button>
-        <button role="tab" data-form="portable" aria-selected="false">便携版</button>
-        <button role="tab" data-form="cli" aria-selected="false">Agent CLI</button>
+      <div class="tabs" id="dl-tabs" role="tablist" aria-label="下载形态" data-i18n-aria="dl.form">
+        <button role="tab" data-form="setup" aria-selected="true" data-i18n="dl.tab.setup">安装包</button>
+        <button role="tab" data-form="portable" aria-selected="false" data-i18n="dl.tab.portable">便携版</button>
+        <button role="tab" data-form="cli" aria-selected="false" data-i18n="dl.tab.cli">Agent CLI</button>
       </div>
 
       <div class="dl-actions">
         <a id="dl-primary" class="btn primary" href="download/wisp-setup-0.4.0-amd64.exe" download>
           <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 2v8m0 0 3-3m-3 3L5 7M3 13h10"/></svg>
-          <span id="dl-text">下载 Windows x64 · 4.58 MB</span>
+          <span id="dl-text" data-i18n="dl.download">下载 Windows x64</span>
         </a>
-        <a class="btn ghost" href="https://github.com/neko233-com/wisp/releases/tag/v0.4.0" target="_blank" rel="noopener">所有版本与文件</a>
+        <a class="btn ghost" href="https://github.com/neko233-com/wisp/releases/tag/v0.4.0" target="_blank" rel="noopener" data-i18n="dl.all">所有版本与文件</a>
       </div>
 
       <p class="probe-line">
         <span id="probe-status" class="probe">正在测速…</span>
         <span class="sep">·</span>
-        <label for="source-pick">下载源</label>
+        <label for="source-pick" data-i18n="dl.source">下载源</label>
         <select id="source-pick" aria-label="下载源"></select>
-        <button id="reprobe" class="link-btn">重新测速</button>
+        <button id="reprobe" class="link-btn" data-i18n="dl.reprobe">重新测速</button>
       </p>
       <p class="fine" id="mirror-note">测速方式：每个源探一次，读回前 64 KB 计时；结果只缓存在本机 30 分钟。</p>
     </div>
 
     <div class="cmd">
-      <div class="cmd-head"><span>装好之后，两条命令拿到第一个 bounce</span><button class="copy" data-copy="1">复制</button></div>
+      <div class="cmd-head"><span data-i18n="hero.cmdHead">装好之后，两条命令拿到第一个 bounce</span><button class="copy" data-copy="1" data-i18n="hero.copy">复制</button></div>
       <pre><code>&gt; wisp demo neon-drive -o drive.wisp
 &gt; wisp render drive.wisp -o drive.wav</code></pre>
     </div>
 
-    <p class="fine">Windows amd64 · 不提供 32 位 · 纯 Go，CGO_ENABLED=0 · 无 cgo、无 DLL、无共享库插件 · 安装包 <span id="hero-size">4.58 MB</span></p>
+    <p class="fine"><span data-i18n="hero.fine">Windows amd64 · 不提供 32 位 · 纯 Go，CGO_ENABLED=0 · 无 cgo、无 DLL、无共享库插件 · 安装包</span> <span id="hero-size">4.58 MB</span></p>
   </section>
 
   <figure class="hero-shot">
     <img src="assets/preview.png" alt="Wisp Arrange 视图：LCD 走带、条纹轨道头、片段预览、右侧 agent 栏" loading="eager" width="1480" height="940">
-    <figcaption>Arrange —— 截图来自 Windows 版，界面由 GPU 直接绘制，没有 WebView</figcaption>
+    <figcaption data-i18n="shot.arrange">Arrange —— 截图来自 Windows 版，界面由 GPU 直接绘制，没有 WebView</figcaption>
   </figure>
 
   <section id="views" class="sec">
-    <p class="kicker">视图</p>
-    <h2>三个视图，一套状态</h2>
-    <p class="sub">调音台不复制工程，轨道不复制片段。每帧从同一份工程快照重建，切视图不丢选中、不丢走带位置。</p>
+    <p class="kicker" data-i18n="views.kicker">视图</p>
+    <h2 data-i18n="views.h2">三个视图，一套状态</h2>
+    <p class="sub" data-i18n="views.sub">调音台不复制工程，轨道不复制片段。每帧从同一份工程快照重建，切视图不丢选中、不丢走带位置。</p>
     <div class="duo">
       <figure>
         <img src="assets/preview-mixer.png" alt="Wisp Mixer 视图：通道条、0/-6/-12/-24 dB 刻度、双电平表" loading="lazy">
-        <figcaption>Mixer —— 沉浸式推子、0/-6/-12/-24 刻度、双电平</figcaption>
+        <figcaption data-i18n="views.mixer">Mixer —— 沉浸式推子、0/-6/-12/-24 刻度、双电平</figcaption>
       </figure>
       <figure>
         <img src="assets/preview-library.png" alt="Wisp Library 视图：外置素材包与样本列表" loading="lazy">
-        <figcaption>Library —— 外置 CC0 素材，按需同步</figcaption>
+        <figcaption data-i18n="views.library">Library —— 外置 CC0 素材，按需同步</figcaption>
       </figure>
     </div>
   </section>
 
   <section id="listen" class="sec">
-    <p class="kicker">试听</p>
-    <h2>先听三个工程</h2>
-    <p class="sub">三个自带工程，全部由内置引擎离线渲染。这里放 14 秒单声道节选，完整工程在发布包里。</p>
+    <p class="kicker" data-i18n="listen.kicker">试听</p>
+    <h2 data-i18n="listen.h2">先听三个工程</h2>
+    <p class="sub" data-i18n="listen.sub">三个自带工程，全部由内置引擎离线渲染。这里放 14 秒单声道节选，完整工程在发布包里。</p>
     <div class="tracks">
       <div class="track" data-src="assets/demo-neon-drive.wav" data-name="Neon Drive">
         <button class="play" aria-label="播放 Neon Drive"><span>▶</span></button>
         <div class="t-info">
           <div class="t-name">Neon Drive</div>
-          <div class="t-meta">124 BPM · 合成主奏 · GM 鼓 · 延迟 + 磁带</div>
+          <div class="t-meta" data-i18n="listen.meta1">124 BPM · 合成主奏 · GM 鼓 · 延迟 + 磁带</div>
         </div>
         <div class="t-bar"><span></span></div>
         <div class="t-time">0:00</div>
@@ -114,7 +115,7 @@
         <button class="play" aria-label="播放 Berlin Deep"><span>▶</span></button>
         <div class="t-info">
           <div class="t-name">Berlin Deep</div>
-          <div class="t-meta">128 BPM · 低频律动 · 压缩 + 限幅总线</div>
+          <div class="t-meta" data-i18n="listen.meta2">128 BPM · 低频律动 · 压缩 + 限幅总线</div>
         </div>
         <div class="t-bar"><span></span></div>
         <div class="t-time">0:00</div>
@@ -123,7 +124,7 @@
         <button class="play" aria-label="播放 Cinematic Drift"><span>▶</span></button>
         <div class="t-info">
           <div class="t-name">Cinematic Drift</div>
-          <div class="t-meta">76 BPM · 铺底 · Freeverb 大厅 · 音量自动化</div>
+          <div class="t-meta" data-i18n="listen.meta3">76 BPM · 铺底 · Freeverb 大厅 · 音量自动化</div>
         </div>
         <div class="t-bar"><span></span></div>
         <div class="t-time">0:00</div>
@@ -132,29 +133,29 @@
   </section>
 
   <section id="agent" class="sec">
-    <p class="kicker">Agent</p>
-    <h2>窗口之外，两个入口</h2>
-    <p class="sub">第一个入口是窗口本身——它调的也是同一批命令。另两个不打开界面：桥和 CLI。每条命令就是 <code>session</code> 的一个方法，agent 改完的东西进同一条 undo 栈，人按 Ctrl+Z 能撤销。</p>
+    <p class="kicker" data-i18n="agent.kicker">Agent</p>
+    <h2 data-i18n="agent.h2">窗口之外，两个入口</h2>
+    <p class="sub" data-i18n="agent.sub">第一个入口是窗口本身——它调的也是同一批命令。另两个不打开界面：桥和 CLI。每条命令就是 <code>session</code> 的一个方法，agent 改完的东西进同一条 undo 栈，人按 Ctrl+Z 能撤销。</p>
 
     <div class="agent-grid">
       <div class="agent-col">
-        <h3>HTTP 桥 <span class="tag">窗口运行时</span></h3>
-        <p>启动后写 <code>%AppData%\Wisp\agent.json</code>（url / token / pid），只监听回环地址，带 bearer token。</p>
+        <h3><span data-i18n="agent.bridge">HTTP 桥</span> <span class="tag" data-i18n="agent.bridge.tag">窗口运行时</span></h3>
+        <p data-i18n="agent.bridge.body">启动后写 <code>%AppData%\Wisp\agent.json</code>（url / token / pid），只监听回环地址，带 bearer token。</p>
         <div class="cmd dark">
-          <div class="cmd-head"><span>curl</span><button class="copy">复制</button></div>
+          <div class="cmd-head"><span>curl</span><button class="copy" data-i18n="hero.copy">复制</button></div>
           <pre><code>curl -s -H "Authorization: Bearer $TOKEN" $URL/state
 curl -s -H "Authorization: Bearer $TOKEN" $URL/exec \
   -d '{"cmd":"demo.load","args":{"id":"berlin-deep"}}'
 curl -s -H "Authorization: Bearer $TOKEN" $URL/exec \
   -d '{"cmd":"project.render","args":{"path":"D:\\out.wav"}}'</code></pre>
         </div>
-        <p class="fine"><code>project.render</code> 立刻返回，后台渲染快照；UI 和 agent 都不会被卡住。</p>
+        <p class="fine" data-i18n="agent.bridge.fine"><code>project.render</code> 立刻返回，后台渲染快照；UI 和 agent 都不会被卡住。</p>
       </div>
       <div class="agent-col">
-        <h3>headless CLI <span class="tag">不需要窗口</span></h3>
-        <p>一个 exe，放进任何目录就能操作工程：</p>
+        <h3><span data-i18n="agent.cli">headless CLI</span> <span class="tag" data-i18n="agent.cli.tag">不需要窗口</span></h3>
+        <p data-i18n="agent.cli.body">一个 exe，放进任何目录就能操作工程：</p>
         <div class="cmd dark">
-          <div class="cmd-head"><span>wisp</span><button class="copy">复制</button></div>
+          <div class="cmd-head"><span>wisp</span><button class="copy" data-i18n="hero.copy">复制</button></div>
           <pre><code>wisp state song.wisp
 wisp exec song.wisp bpm.set --arg bpm=140 --save
 wisp exec song.wisp track.add --arg name=Pad --arg kind=midi
@@ -162,74 +163,74 @@ wisp convert song.rpp song.wisp
 wisp render song.wisp -o bounce.wav
 wisp library list</code></pre>
         </div>
-        <p class="fine">退出码 0 / 1 / 2（ok / 失败 / 用法错误），<code>--json</code> 给机器读。</p>
+        <p class="fine" data-i18n="agent.cli.fine">退出码 0 / 1 / 2（ok / 失败 / 用法错误），<code>--json</code> 给机器读。</p>
       </div>
     </div>
   </section>
 
   <section id="library" class="sec">
-    <p class="kicker">素材库</p>
-    <h2>本体不带采样</h2>
-    <p class="sub">素材放在独立公开仓库 <a href="https://github.com/neko233-com/wisp-open-library" target="_blank" rel="noopener">wisp-open-library</a>，按需下载、SHA-256 校验、不做 submodule、不打包进安装包。</p>
+    <p class="kicker" data-i18n="library.kicker">素材库</p>
+    <h2 data-i18n="library.h2">本体不带采样</h2>
+    <p class="sub" data-i18n="library.sub">素材放在独立公开仓库 <a href="https://github.com/neko233-com/wisp-open-library" target="_blank" rel="noopener">wisp-open-library</a>，按需下载、SHA-256 校验、不做 submodule、不打包进安装包。</p>
     <div class="packs">
-      <div class="pack"><h3>neon-kit</h3><p>kick / snare / closed + open hat / clap / rim</p><span>0.38 MB</span></div>
-      <div class="pack"><h3>deep-bass</h3><p>sub / reese / pluck / growl</p><span>0.97 MB</span></div>
-      <div class="pack"><h3>ambient-pads</h3><p>air / dark / glass，4 秒 loop</p><span>2.20 MB</span></div>
-      <div class="pack"><h3>tape-fx</h3><p>riser / impact / reverse noise / vinyl</p><span>1.83 MB</span></div>
+      <div class="pack"><h3>neon-kit</h3><p data-i18n="library.pack1">kick / snare / closed + open hat / clap / rim</p><span>0.38 MB</span></div>
+      <div class="pack"><h3>deep-bass</h3><p data-i18n="library.pack2">sub / reese / pluck / growl</p><span>0.97 MB</span></div>
+      <div class="pack"><h3>ambient-pads</h3><p data-i18n="library.pack3">air / dark / glass，4 秒 loop</p><span>2.20 MB</span></div>
+      <div class="pack"><h3>tape-fx</h3><p data-i18n="library.pack4">riser / impact / reverse noise / vinyl</p><span>1.83 MB</span></div>
     </div>
     <div class="cmd">
-      <div class="cmd-head"><span>装到一个目录，就能在 Library 里用</span><button class="copy">复制</button></div>
+      <div class="cmd-head"><span data-i18n="library.cmd">装到一个目录，就能在 Library 里用</span><button class="copy" data-i18n="hero.copy">复制</button></div>
       <pre><code>&gt; wisp library index
 &gt; wisp library get --all</code></pre>
     </div>
   </section>
 
   <section id="formats" class="sec">
-    <p class="kicker">格式</p>
-    <h2>读得了别人的工程</h2>
-    <p class="sub">转换失败就报错，不写"看起来对"的文件。Ableton 只进不出——避免写出引用不存在设备的 set。</p>
+    <p class="kicker" data-i18n="formats.kicker">格式</p>
+    <h2 data-i18n="formats.h2">读得了别人的工程</h2>
+    <p class="sub" data-i18n="formats.sub">转换失败就报错，不写“看起来对”的文件。Ableton 只进不出——避免写出引用不存在设备的 set。</p>
     <table>
-      <thead><tr><th>格式</th><th>导入</th><th>导出</th><th>覆盖</th></tr></thead>
+      <thead><tr><th data-i18n="formats.th.format">格式</th><th data-i18n="formats.th.in">导入</th><th data-i18n="formats.th.out">导出</th><th data-i18n="formats.th.cover">覆盖</th></tr></thead>
       <tbody>
-        <tr><td><code>.wisp</code></td><td class="ok">是</td><td class="ok">是</td><td>原生，全保真</td></tr>
-        <tr><td><code>.rpp</code></td><td class="ok">是</td><td class="ok">是</td><td>REAPER：速度、轨道名、音量/声像、片段、MIDI、WAVE 引用</td></tr>
-        <tr><td><code>.mid</code></td><td class="ok">是</td><td class="ok">是</td><td>SMF type 1，tempo 与轨道名 meta</td></tr>
-        <tr><td><code>.als</code></td><td class="ok">是</td><td class="no">否</td><td>Ableton：gzip + XML，容忍非法 UTF-8</td></tr>
-        <tr><td><code>.wav</code></td><td class="ok">是</td><td class="ok">是</td><td>24-bit 渲染输出，样本导入</td></tr>
+        <tr><td><code>.wisp</code></td><td class="ok" data-i18n="formats.yes">是</td><td class="ok" data-i18n="formats.yes">是</td><td data-i18n="formats.wisp">原生，全保真</td></tr>
+        <tr><td><code>.rpp</code></td><td class="ok" data-i18n="formats.yes">是</td><td class="ok" data-i18n="formats.yes">是</td><td data-i18n="formats.rpp">REAPER：速度、轨道名、音量/声像、片段、MIDI、WAVE 引用</td></tr>
+        <tr><td><code>.mid</code></td><td class="ok" data-i18n="formats.yes">是</td><td class="ok" data-i18n="formats.yes">是</td><td data-i18n="formats.mid">SMF type 1，tempo 与轨道名 meta</td></tr>
+        <tr><td><code>.als</code></td><td class="ok" data-i18n="formats.yes">是</td><td class="no" data-i18n="formats.no">否</td><td data-i18n="formats.als">Ableton：gzip + XML，容忍非法 UTF-8</td></tr>
+        <tr><td><code>.wav</code></td><td class="ok" data-i18n="formats.yes">是</td><td class="ok" data-i18n="formats.yes">是</td><td data-i18n="formats.wav">24-bit 渲染输出，样本导入</td></tr>
       </tbody>
     </table>
   </section>
 
   <section id="why" class="sec why">
-    <p class="kicker">做法</p>
-    <h2>它不是"带 AI 的 DAW"</h2>
+    <p class="kicker" data-i18n="why.kicker">做法</p>
+    <h2 data-i18n="why.h2">它不是“带 AI 的 DAW”</h2>
     <div class="cards">
-      <article><h3>同一份文档代码</h3><p>窗口、桥、CLI 调同一个 <code>session.Session</code>；agent 改的东西和人改的东西进同一条 undo 栈，不存在"AI 版本"的副本。</p></article>
-      <article><h3>纯 Go，cgo = 0</h3><p>没有 C 工具链，没有共享库插件加载器。子进程插件走 JSON lines，崩溃只掉一个插件，不带走宿主。</p></article>
-      <article><h3>静默子进程</h3><p>所有子进程带 <code>CREATE_NO_WINDOW</code>。加载插件时不会闪 cmd 窗口——这是硬规则，有测试守着。</p></article>
-      <article><h3>工程互操作</h3><p>读 Reaper <code>.rpp</code>、读写 MIDI <code>.mid</code>、导入 Ableton <code>.als</code>。转换失败就报错，不写"看起来对"的文件。</p></article>
-      <article><h3>真实的信号链</h3><p>48 kHz float 图、EQ / 压缩 / 限制 / tape / chorus / delay / reverb、总线与音量自动化；三个 demo 渲染峰值必须在 0.05–1.0，静音即 bug。</p></article>
-      <article><h3>可验证的构建</h3><p><code>tools/checks.ps1</code> 一条命令跑 cgo 断言、build、vet、test、MyGo 帧生命周期检查；它就是发布门禁。</p></article>
+      <article><h3 data-i18n="why.c1.h">同一份文档代码</h3><p data-i18n="why.c1.p">窗口、桥、CLI 调同一个 <code>session.Session</code>；agent 改的东西和人改的东西进同一条 undo 栈，不存在“AI 版本”的副本。</p></article>
+      <article><h3 data-i18n="why.c2.h">纯 Go，cgo = 0</h3><p data-i18n="why.c2.p">没有 C 工具链，没有共享库插件加载器。子进程插件走 JSON lines，崩溃只掉一个插件，不带走宿主。</p></article>
+      <article><h3 data-i18n="why.c3.h">静默子进程</h3><p data-i18n="why.c3.p">所有子进程带 <code>CREATE_NO_WINDOW</code>。加载插件时不会闪 cmd 窗口——这是硬规则，有测试守着。</p></article>
+      <article><h3 data-i18n="why.c4.h">工程互操作</h3><p data-i18n="why.c4.p">读 Reaper <code>.rpp</code>、读写 MIDI <code>.mid</code>、导入 Ableton <code>.als</code>。转换失败就报错，不写“看起来对”的文件。</p></article>
+      <article><h3 data-i18n="why.c5.h">真实的信号链</h3><p data-i18n="why.c5.p">48 kHz float 图、EQ / 压缩 / 限制 / tape / chorus / delay / reverb、总线与音量自动化；三个 demo 渲染峰值必须在 0.05–1.0，静音即 bug。</p></article>
+      <article><h3 data-i18n="why.c6.h">可验证的构建</h3><p data-i18n="why.c6.p"><code>tools/checks.ps1</code> 一条命令跑 cgo 断言、build、vet、test、MyGo 帧生命周期检查；它就是发布门禁。</p></article>
     </div>
   </section>
 
   <section class="sec end">
-    <p class="kicker">开始</p>
-    <h2>装上一个工程试试</h2>
+    <p class="kicker" data-i18n="end.kicker">开始</p>
+    <h2 data-i18n="end.h2">装上一个工程试试</h2>
     <div class="dl">
-      <div class="tabs" id="dl-tabs-2" role="tablist" aria-label="下载形态">
-        <button role="tab" data-form="setup" aria-selected="true">安装包</button>
-        <button role="tab" data-form="portable" aria-selected="false">便携版</button>
-        <button role="tab" data-form="cli" aria-selected="false">Agent CLI</button>
+      <div class="tabs" id="dl-tabs-2" role="tablist" aria-label="下载形态" data-i18n-aria="dl.form">
+        <button role="tab" data-form="setup" aria-selected="true" data-i18n="dl.tab.setup">安装包</button>
+        <button role="tab" data-form="portable" aria-selected="false" data-i18n="dl.tab.portable">便携版</button>
+        <button role="tab" data-form="cli" aria-selected="false" data-i18n="dl.tab.cli">Agent CLI</button>
       </div>
       <div class="dl-actions">
         <a id="dl-primary-2" class="btn primary" href="download/wisp-setup-0.4.0-amd64.exe" download>
           <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 2v8m0 0 3-3m-3 3L5 7M3 13h10"/></svg>
-          <span id="dl-text-2">下载 Windows x64 · 4.58 MB</span>
+          <span id="dl-text-2" data-i18n="dl.download">下载 Windows x64</span>
         </a>
-        <a class="btn ghost" href="https://github.com/neko233-com/wisp" target="_blank" rel="noopener">源码</a>
+        <a class="btn ghost" href="https://github.com/neko233-com/wisp" target="_blank" rel="noopener" data-i18n="dl.source">源码</a>
       </div>
-      <p class="fine">免费 · 0.4.0 · Windows amd64 · 界面与引擎同源，跨平台但当前只验证 Windows</p>
+      <p class="fine" data-i18n="end.fine">免费 · 0.4.0 · Windows amd64 · 界面与引擎同源，跨平台但当前只验证 Windows</p>
     </div>
   </section>
 </main>
@@ -240,13 +241,14 @@ wisp library list</code></pre>
     <span>Wisp 0.4.0 · CGO_ENABLED=0</span>
   </div>
   <div class="links">
-    <a href="https://github.com/neko233-com/wisp" target="_blank" rel="noopener">源码</a>
-    <a href="https://github.com/neko233-com/wisp-open-library" target="_blank" rel="noopener">素材库</a>
-    <a href="https://github.com/neko233-com/OpenAgentRule" target="_blank" rel="noopener">开发规范</a>
-    <a href="https://github.com/neko233-com/wisp/releases/tag/v0.4.0" target="_blank" rel="noopener">发布记录</a>
+    <a href="https://github.com/neko233-com/wisp" target="_blank" rel="noopener" data-i18n="foot.src">源码</a>
+    <a href="https://github.com/neko233-com/wisp-open-library" target="_blank" rel="noopener" data-i18n="foot.lib">素材库</a>
+    <a href="https://github.com/neko233-com/OpenAgentRule" target="_blank" rel="noopener" data-i18n="foot.rules">开发规范</a>
+    <a href="https://github.com/neko233-com/wisp/releases/tag/v0.4.0" target="_blank" rel="noopener" data-i18n="foot.rel">发布记录</a>
   </div>
 </footer>
 
+<script src="i18n.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

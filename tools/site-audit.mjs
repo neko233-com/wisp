@@ -4,6 +4,7 @@
 //
 //   node tools/site-audit.mjs https://wisp.neko233.com/
 //   node tools/site-audit.mjs https://wisp.neko233.com/ --shot docs/evidence/site.png
+//   node tools/site-audit.mjs https://wisp.neko233.com/ --lang en --shot docs/evidence/site-en.png
 //
 // Exits 1 when the list is empty, the probe never settles, or the chosen source
 // is not one of the declared ones. Needs an Edge/Chrome on PATH or EDGE_PATH.
@@ -17,7 +18,9 @@ const shotIndex = args.indexOf("--shot");
 const shotPath = shotIndex >= 0 ? args[shotIndex + 1] : null;
 const widthIndex = args.indexOf("--width");
 const shotWidth = widthIndex >= 0 ? Number(args[widthIndex + 1]) : 1440;
-const VALUE_FLAGS = new Set(["--shot", "--width"]);
+const langIndex = args.indexOf("--lang");
+const lang = langIndex >= 0 ? String(args[langIndex + 1] || "").toLowerCase() : "";
+const VALUE_FLAGS = new Set(["--shot", "--width", "--lang"]);
 const target =
   args.find((a, i) => !a.startsWith("--") && !VALUE_FLAGS.has(args[i - 1])) ||
   "https://wisp.neko233.com/";
@@ -142,6 +145,44 @@ async function evaluate(cdp, expression) {
 
     // The probe budget is 6 s per source, two sources in parallel; give the
     // page a margin so a slow CDN edge still settles.
+    // Bilingual pass: switch in-page, then hunt for empty nodes and Chinese that
+    // leaked into the English render. A blank node means a missing key.
+    let i18nReport = null;
+    if (lang) {
+      // Page.navigate returns while the old about:blank context is still the
+      // current one, so readyState can read "complete" before the real document
+      // exists. Poll for the API instead of trusting the first evaluate.
+      let applied = "no-i18n";
+      for (let i = 0; i < 60; i++) {
+        applied = await evaluate(
+          cdp,
+          `(() => {
+            if (!window.WispI18N) return "no-i18n";
+            window.WispI18N.apply(${JSON.stringify(lang)});
+            return window.WispLang;
+          })()`
+        );
+        if (applied !== "no-i18n") break;
+        await sleep(250);
+      }
+      if (applied === "no-i18n") fail("page has no WispI18N — stale build");
+      await sleep(400);
+      i18nReport = await evaluate(
+        cdp,
+        `(() => {
+          const nodes = [...document.querySelectorAll("[data-i18n]")];
+          return {
+            nodes: nodes.length,
+            lang: window.WispLang,
+            htmlLang: document.documentElement.lang,
+            empty: nodes.filter((n) => !n.textContent.trim()).map((n) => n.getAttribute("data-i18n")),
+            cjk: nodes.filter((n) => /[\\u4e00-\\u9fff]/.test(n.textContent)).map((n) => n.getAttribute("data-i18n")),
+          };
+        })()`
+      );
+    }
+
+    const SETTLED = /最快|回退|Fastest|No mirror/;
     const readState = `(() => {
       const group = document.getElementById("dl-tabs");
       const btn = document.getElementById("dl-primary");
@@ -168,7 +209,7 @@ async function evaluate(cdp, expression) {
     for (let i = 0; i < 40; i++) {
       await sleep(500);
       report = await evaluate(cdp, readState);
-      if (!report.pending && report.tabs.length === 3 && /最快|回退/.test(report.status)) break;
+      if (!report.pending && report.tabs.length === 3 && SETTLED.test(report.status)) break;
     }
 
     // Switching the form must rewrite the primary link, not just the label.
@@ -193,7 +234,7 @@ async function evaluate(cdp, expression) {
       problems.push(`primary link = "${report.href}", want a download/*.exe|zip`);
     }
     if (!/MB\s*$/.test(report.text)) problems.push(`button text = "${report.text}"`);
-    if (!/最快|回退/.test(report.status)) {
+    if (!SETTLED.test(report.status)) {
       problems.push(`probe never settled: "${report.status}"`);
     }
     if (!/\.zip$/.test(portable.href || "")) {
@@ -204,8 +245,22 @@ async function evaluate(cdp, expression) {
     }
     if (report.overflow > 1) problems.push(`horizontal overflow: ${report.overflow}px`);
     if (report.audio !== 3) problems.push(`demo players = ${report.audio}, want 3`);
+    if (i18nReport) {
+      if (i18nReport.nodes < 40) {
+        problems.push(`i18n nodes = ${i18nReport.nodes}, want >= 40`);
+      }
+      if (i18nReport.empty.length) {
+        problems.push(`empty i18n nodes: ${i18nReport.empty.join(",")}`);
+      }
+      if (i18nReport.cjk.length) {
+        problems.push(`Chinese left in ${lang}: ${i18nReport.cjk.join(",")}`);
+      }
+      if (i18nReport.htmlLang !== lang) {
+        problems.push(`<html lang> = ${i18nReport.htmlLang}, want ${lang}`);
+      }
+    }
 
-    console.log(JSON.stringify({ target, ...report, portable: portable.href }, null, 2));
+    console.log(JSON.stringify({ target, ...report, i18n: i18nReport, portable: portable.href }, null, 2));
 
     // Leave the page in the state a visitor gets, not the one this test clicked
     // into: the shot is evidence for the default view.
@@ -236,6 +291,7 @@ async function evaluate(cdp, expression) {
     fail(err.message);
   }
 })();
+
 
 
 

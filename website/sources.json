@@ -1,6 +1,6 @@
 {
   "version": "0.4.0",
-  "released": "2026-12-08",
+  "released": "2026-12-09",
   "note": "Sources are tried in order of measured latency; the first reachable one wins.",
   "files": {
     "setup": {
@@ -24,7 +24,7 @@
     "portable": {
       "label": "Portable zip",
       "name": "wisp-0.4.0-win64-portable.zip",
-      "size": "7.79 MB",
+      "size": "9.00 MB",
       "note": "Wisp.exe + wisp.exe + plugins + three demos, no install",
       "sources": [
         {

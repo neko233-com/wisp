@@ -26,6 +26,11 @@ equal: if you add a feature for one, add the command for the other.
 - The UI must stay platform neutral: no macOS-only chrome or window effects.
 - Every child process goes through `hideWindow` (`internal/plugins/proc_*.go`).
   A spawn that can flash a console window is a bug, not a cosmetic issue.
+- **`Wisp.exe` and `wisp.exe` are the same file on Windows.** The GUI is
+  `Wisp.exe` (WINDOWS_GUI subsystem); the CLI is `cli/wisp.exe`
+  (WINDOWS_CUI). Never build the CLI next to the GUI — it replaces the app
+  silently, and a portable zip without the GUI is a dead download.
+  `tools/package.ps1` fails if both binaries come out the same size.
 
 ## Surfaces
 
@@ -59,10 +64,17 @@ never `cf pages deploy` — the CLI rejects legacy Pages). Binaries are staged f
 `build/` into `website/download/` and stay out of git; `sources.json` is the
 single source of version, sizes and mirrors.
 
-`node tools/site-audit.mjs <url> [--width 390] [--shot out.png]` is the gate for
-a page change: it waits for the probe and fails on a missing tab, an empty link,
-a status that never settles, or any horizontal overflow. Run it at 390, 768 and
-1440. A screenshot taken at load time proves nothing.
+`node tools/site-audit.mjs <url> [--width 390] [--shot out.png] [--lang en]` is
+the gate for a page change: it waits for the probe and fails on a missing tab,
+an empty link, a status that never settles, or any horizontal overflow. Run it
+at 390, 768 and 1440. A screenshot taken at load time proves nothing.
+
+The page is bilingual. Chinese is the markup, English lives in `website/i18n.js`;
+a translated node carries `data-i18n="key"`. `--lang en` flips the page in a real
+browser and fails on an empty node (missing key), Chinese left in the English
+render, or a wrong `<html lang>`. Never wrap a cached `id` node inside a
+translated parent — `innerHTML` rebuilds children and every cached reference goes
+stale.
 
 ## Audio rules
 
@@ -92,7 +104,7 @@ go run ./tools/preview     # preview.png, preview-mixer.png
 Packaging also builds the agent CLI beside the GUI:
 
 ```bash
-pwsh tools/package.ps1     # build/windows-amd64/{Wisp.exe,wisp.exe,plugins,demos}
+pwsh tools/package.ps1     # Wisp.exe + cli/wisp.exe + plugins + demos + zip + installer
 ```
 
 ## Plugins
@@ -133,3 +145,4 @@ oar status
 oar doctor
 ```
 <!-- OAR:END -->
+

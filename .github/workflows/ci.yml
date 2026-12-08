@@ -1,0 +1,54 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    # Windows is the only verified target: a green run here is the shipping gate.
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Download modules (includes the mygo tool)
+        run: go mod download
+
+      - name: Checks (cgo=0, build, vet, test, mygo vet)
+        shell: pwsh
+        run: pwsh -NoProfile -File tools/checks.ps1
+
+      - name: Package (GUI + CLI + plugins + demos, installer, portable zip)
+        shell: pwsh
+        run: pwsh -NoProfile -File tools/package.ps1
+
+      - name: Agent CLI answers without a window
+        shell: pwsh
+        run: |
+          $v = & build/windows-amd64/cli/wisp.exe version
+          if ($LASTEXITCODE -ne 0) { throw "cli failed" }
+          Write-Host $v
+
+      - name: Website scripts parse
+        shell: pwsh
+        run: |
+          node --check website/app.js
+          node --check tools/site-audit.mjs
+
+      - name: Upload portable build
+        uses: actions/upload-artifact@v4
+        with:
+          name: wisp-portable
+          path: build/wisp-*-win64-portable.zip
+          if-no-files-found: error

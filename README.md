@@ -72,7 +72,7 @@ go run . examples/demos/neon-drive.wisp   # open a demo
 go test ./...
 go tool mygo vet                          # element-lifetime check
 go tool mygo build                        # package into build/
-pwsh tools/package.ps1                    # build + stage wisp.exe, plugins, demos
+pwsh tools/package.ps1                    # build + installer + portable zip
 ```
 
 Windows audio today uses `winmm` waveOut: 3 × 1024-frame buffers, 16-bit PCM,
@@ -191,3 +191,4 @@ Evidence for the 0.4.0 changes is in `docs/evidence/` and `testdata/evidence/`.
 - waveOut latency (~64 ms); no ASIO/WASAPI yet.
 - No recording, no time stretching, no automation beyond volume.
 - `.als` is import-only by design.
+

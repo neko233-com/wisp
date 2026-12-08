@@ -19,18 +19,24 @@ $slug = "wisp"
 $assets = @(
     @{ from = "build/windows-amd64/$slug-setup-$version-amd64.exe"; to = "$slug-setup-$version-amd64.exe" },
     @{ from = "build/$slug-$version-win64-portable.zip";            to = "$slug-$version-win64-portable.zip" },
-    @{ from = "build/windows-amd64/$slug.exe";                      to = "$slug.exe" }
+    @{ from = "build/windows-amd64/cli/$slug.exe";                  to = "$slug.exe" }
 )
 
 New-Item -ItemType Directory -Force website/download | Out-Null
+# Sizes are reported in MB with two decimals everywhere, and a non-empty file
+# never reads as 0.00.
+function Format-MB([long]$bytes) {
+    $mb = [math]::Round($bytes / 1MB, 2)
+    if ($mb -lt 0.01) { $mb = 0.01 }
+    return ('{0:0.00} MB' -f $mb)
+}
+
 foreach ($a in $assets) {
     if (-not (Test-Path $a.from)) {
         throw "missing build output: $($a.from) (run tools/package.ps1 first)"
     }
     Copy-Item $a.from "website/download/$($a.to)" -Force
-    $mb = [math]::Round((Get-Item $a.from).Length / 1MB, 2)
-    if ($mb -lt 0.01) { $mb = 0.01 }
-    Write-Host ("staged {0} ({1} MB)" -f $a.to, $mb)
+    Write-Host ("staged {0} ({1})" -f $a.to, (Format-MB (Get-Item $a.from).Length))
 }
 
 # sources.json drives both the file list and the mirror probe; keep its version
@@ -45,9 +51,7 @@ foreach ($key in $src.files.PSObject.Properties.Name) {
     $file.name = $file.name -replace '\d+\.\d+\.\d+', $version
     $staged = "website/download/$($file.name)"
     if (Test-Path $staged) {
-        $mb = [math]::Round((Get-Item $staged).Length / 1MB, 2)
-        if ($mb -lt 0.01) { $mb = 0.01 }
-        $file.size = "$mb MB"
+        $file.size = Format-MB (Get-Item $staged).Length
     }
     foreach ($s in $file.sources) {
         if ($s.url -notmatch '^https?://') { $s.url = "download/$($file.name)" }
@@ -64,7 +68,7 @@ $demos = @(
     @{ id = "berlin-deep"; from = 0; to = 32 },
     @{ id = "cinematic-drift"; from = 16; to = 48 }
 )
-$cli = "build/windows-amd64/$slug.exe"
+$cli = "build/windows-amd64/cli/$slug.exe"
 $missing = -not (Test-Path "website/assets/demo-neon-drive.wav")
 if ($RefreshDemos -or $missing) {
     if (-not (Test-Path $cli)) { throw "missing $cli (run tools/package.ps1 first)" }
@@ -93,3 +97,4 @@ if (-not $Deploy) {
 cf deploy website
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 Write-Host "published https://wisp.neko233.com"
+

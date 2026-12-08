@@ -1,0 +1,22 @@
+{
+  "items": [
+    {
+      "id": "ev-001",
+      "type": "log",
+      "path": "evidence/001.log",
+      "original_name": "ci-flaky-plugin.log",
+      "sha256": "32121c9b5705d4adf8a2044516572ac241613e6209f7b028811f4cc0c3f040f5",
+      "description": "Failing CI assertion, then the local double run after the fix; run 48111008495 on windows-latest is green.",
+      "added_at": "2026-12-08T16:52:56.2861991Z"
+    },
+    {
+      "id": "ev-002",
+      "type": "audio",
+      "path": "evidence/002.wav",
+      "original_name": "demo-neon-drive.wav",
+      "sha256": "c6fb5adba402bae224e6f15a42bcc6a8dfb7e6745e9e292f6dc76a9686593317",
+      "description": "Rendered with the exec plugin chain loaded (14 s excerpt): the plugin host still produces audio after the budget split.",
+      "added_at": "2026-12-08T16:52:56.5500393Z"
+    }
+  ]
+}

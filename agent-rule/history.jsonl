@@ -74,3 +74,7 @@
 {"id":"778ee547d2778423947f8c8a8ada3510","time":"2026-12-08T16:43:02.4085561Z","action":"evidence","change":"2026-12-09-website-i18n","details":"ev-003 screenshot"}
 {"id":"68f11c76e5dc890f0ba7776361cb448f","time":"2026-12-08T16:43:07.6275655Z","action":"archived","change":"2026-12-09-release-artifact-split","agent":"agent","details":"2026-12-09-release-artifact-split"}
 {"id":"412eb22e21298638e2e9f7d3cab93a2e","time":"2026-12-08T16:43:07.9526444Z","action":"archived","change":"2026-12-09-website-i18n","agent":"agent","details":"2026-12-09-website-i18n"}
+{"id":"210e1840528688759023eee48f321ae5","time":"2026-12-08T16:50:54.4316107Z","action":"proposed","change":"2026-12-09-plugin-init-budget","details":"plugins"}
+{"id":"f30f424794e8dc07f56305ce87d4aa94","time":"2026-12-08T16:52:56.3546974Z","action":"evidence","change":"2026-12-09-plugin-init-budget","details":"ev-001 log"}
+{"id":"8c5d1f71160106466091aab44e875974","time":"2026-12-08T16:52:56.6471687Z","action":"evidence","change":"2026-12-09-plugin-init-budget","details":"ev-002 audio"}
+{"id":"c483d4e77631adc67af6c4e7f70c9153","time":"2026-12-08T16:52:57.0632059Z","action":"archived","change":"2026-12-09-plugin-init-budget","agent":"agent","details":"2026-12-09-plugin-init-budget"}

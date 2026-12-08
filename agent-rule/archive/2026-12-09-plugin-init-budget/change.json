@@ -1,0 +1,10 @@
+{
+  "id": "2026-12-09-plugin-init-budget",
+  "capability": "plugins",
+  "profile": "audio",
+  "visual": false,
+  "scope": [
+    "internal/plugins/**"
+  ],
+  "created_at": "2026-12-08T16:50:54.3711126Z"
+}

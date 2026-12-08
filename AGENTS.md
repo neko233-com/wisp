@@ -48,6 +48,18 @@ Samples live outside the binary: `internal/library` reads
 submodule, never fetch anything at startup, and always verify `sha256` before
 unpacking. The index is data — a bad pack must fail loudly, not corrupt a session.
 
+## Website
+
+`website/` is plain HTML/CSS/JS, no framework, no build step. Publish with
+`pwsh tools/site.ps1 -Deploy` (`cf deploy`, never `cf pages deploy` — the CLI
+rejects legacy Pages). Binaries are staged from `build/` into
+`website/download/` and stay out of git; `sources.json` is the single source of
+version, sizes and mirrors, and the page probes each mirror once and links the
+fastest reachable one. `node tools/site-audit.mjs <url> [--shot out.png]` is the
+gate for a page change: it waits for the probe and fails on an empty list, an
+empty link or a status that never settles. A screenshot taken at load time
+proves nothing.
+
 ## Audio rules
 
 - Never allocate, lock, or block in `gtrack.render` / `inst.Render`.

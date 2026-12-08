@@ -20,3 +20,4 @@
 {"id":"fb020cc899d0be09a8eb74ff39d9483f","time":"2026-12-08T04:08:37.5310742Z","action":"proposed","change":"release-0.4.0","details":"release"}
 {"id":"0b30aac972e69e819a4e3eea1e0363a2","time":"2026-12-08T04:08:54.7181308Z","action":"evidence","change":"release-0.4.0","details":"ev-001 audio"}
 {"id":"a2309c0f33145cfc632ddd43b55e468f","time":"2026-12-08T04:08:54.948991Z","action":"evidence","change":"release-0.4.0","details":"ev-002 log"}
+{"id":"1f7be1f66ee5ec1db6f3b1fbb4f1597d","time":"2026-12-08T04:10:31.9911157Z","action":"archived","change":"release-0.4.0","agent":"wisp-dev","details":"2026-12-08-release-0.4.0"}

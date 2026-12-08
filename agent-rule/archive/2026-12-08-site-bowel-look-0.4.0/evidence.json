@@ -1,0 +1,40 @@
+{
+  "items": [
+    {
+      "id": "ev-001",
+      "type": "log",
+      "path": "evidence/001.log",
+      "original_name": "site-widths.log",
+      "sha256": "ed003428bd442970ab931b2e436db07afbf85f1b3a632ead7dd7a0ed81b7ce9c",
+      "description": "audit at 390 / 768 / 1440: scrollWidth-innerWidth = -15 (no overflow), tabs, links, probe settled, 3 players",
+      "added_at": "2026-12-08T08:21:04.3950648Z"
+    },
+    {
+      "id": "ev-002",
+      "type": "screenshot",
+      "path": "evidence/002.png",
+      "original_name": "site-home-full.png",
+      "sha256": "ad470f67a90219037223b045fd9dd75e824a7ae71220c951e909caec97e67932",
+      "description": "desktop 1440 full page: paper light, oversized headline, form selector, big screenshot, centered sections",
+      "added_at": "2026-12-08T08:21:04.8079041Z"
+    },
+    {
+      "id": "ev-003",
+      "type": "screenshot",
+      "path": "evidence/003.png",
+      "original_name": "site-mobile.png",
+      "sha256": "0e0031fd40691856f34a9727c38bfd8776180e3c22acc39795c8c2adfe9cdcb6",
+      "description": "phone 390 first screen: full-width buttons, selector, probe status, no horizontal scroll",
+      "added_at": "2026-12-08T08:21:05.1677972Z"
+    },
+    {
+      "id": "ev-004",
+      "type": "audio",
+      "path": "evidence/004.wav",
+      "original_name": "demo-berlin-deep.wav",
+      "sha256": "1d360005fafdcc796e135203f5542032b5f2d7735bab076987f0fd47c09bb20a",
+      "description": "14s excerpt of Berlin Deep served by the redesigned page",
+      "added_at": "2026-12-08T08:21:05.5855858Z"
+    }
+  ]
+}

@@ -50,15 +50,19 @@ unpacking. The index is data — a bad pack must fail loudly, not corrupt a sess
 
 ## Website
 
-`website/` is plain HTML/CSS/JS, no framework, no build step. Publish with
-`pwsh tools/site.ps1 -Deploy` (`cf deploy`, never `cf pages deploy` — the CLI
-rejects legacy Pages). Binaries are staged from `build/` into
-`website/download/` and stay out of git; `sources.json` is the single source of
-version, sizes and mirrors, and the page probes each mirror once and links the
-fastest reachable one. `node tools/site-audit.mjs <url> [--shot out.png]` is the
-gate for a page change: it waits for the probe and fails on an empty list, an
-empty link or a status that never settles. A screenshot taken at load time
-proves nothing.
+`website/` is plain HTML/CSS/JS, no framework, no build step. The look follows
+bowel.dev: paper background, ink type, one accent, no card borders on content,
+screenshots carry the argument, sections are kicker / headline / one sentence.
+The download area shows one form at a time (安装包 / 便携版 / Agent CLI) — never a
+list of every file. Publish with `pwsh tools/site.ps1 -Deploy` (`cf deploy`,
+never `cf pages deploy` — the CLI rejects legacy Pages). Binaries are staged from
+`build/` into `website/download/` and stay out of git; `sources.json` is the
+single source of version, sizes and mirrors.
+
+`node tools/site-audit.mjs <url> [--width 390] [--shot out.png]` is the gate for
+a page change: it waits for the probe and fails on a missing tab, an empty link,
+a status that never settles, or any horizontal overflow. Run it at 390, 768 and
+1440. A screenshot taken at load time proves nothing.
 
 ## Audio rules
 

@@ -1,22 +1,36 @@
-// Download page logic: build the file list from sources.json, measure every
-// mirror, and hand the user the fastest reachable one. No framework, no build
-// step, no third-party script.
+// Page logic: one form (installer / portable / CLI) at a time, every mirror
+// probed once, the fastest reachable one wins. No framework, no build step,
+// no third-party script.
 (() => {
-  const CACHE_KEY = "wisp.probe.v1";
+  const CACHE_KEY = "wisp.probe.v2";
   const CACHE_MS = 30 * 60 * 1000;
   const PROBE_BYTES = 64 * 1024;
+  const PROBE_TIMEOUT = 6000;
+
+  // Button wording per form; the file itself comes from sources.json.
+  const FORM_TEXT = {
+    setup: "下载 Windows x64",
+    portable: "下载便携版",
+    cli: "下载 wisp.exe",
+  };
 
   const el = {
-    files: document.getElementById("files"),
     pick: document.getElementById("source-pick"),
     status: document.getElementById("probe-status"),
     reprobe: document.getElementById("reprobe"),
     note: document.getElementById("mirror-note"),
+    heroSize: document.getElementById("hero-size"),
+    tabs: [...document.querySelectorAll("#dl-tabs, #dl-tabs-2")],
+    buttons: [
+      { a: document.getElementById("dl-primary"), text: document.getElementById("dl-text") },
+      { a: document.getElementById("dl-primary-2"), text: document.getElementById("dl-text-2") },
+    ].filter((b) => b.a && b.text),
   };
 
   let manifest = null;
   let results = {}; // sourceId -> {ms, ok}
-  let chosen = null;
+  let chosen = null; // manual override: {id}
+  let form = "setup";
 
   const fmtMs = (ms) => (ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(2)} s`);
 
@@ -34,8 +48,8 @@
       const ctrl = new AbortController();
       const timer = setTimeout(() => {
         ctrl.abort();
-        resolve({ ok: false, ms: 15000 });
-      }, 6000);
+        resolve({ ok: false, ms: PROBE_TIMEOUT });
+      }, PROBE_TIMEOUT);
 
       fetch(url, {
         method: "GET",
@@ -48,8 +62,8 @@
           if (!res.ok && res.status !== 206) {
             return resolve({ ok: false, ms: performance.now() - started });
           }
-          // Read a slice of the body when the browser lets us; an opaque/blocked
-          // body still gives a usable header timing.
+          // Read a slice of the body when the browser lets us; an opaque or
+          // range-ignoring server still gives a usable timing once we abort.
           try {
             const reader = res.body && res.body.getReader();
             let got = 0;
@@ -87,18 +101,16 @@
         } catch (_) {}
       }
     }
-    el.status.textContent = "正在测速…";
-    el.status.className = "probe";
 
     // One probe per source is enough: a mirror that is fast for one file is fast
-    // for all of them, and probing every file would download the payload twice.
+    // for all of them, and probing every form would download the payload thrice.
     const targets = [];
     const seen = new Set();
-    for (const [key, file] of Object.entries(manifest.files)) {
+    for (const file of Object.values(manifest.files)) {
       for (const src of file.sources) {
         if (seen.has(src.id)) continue;
         seen.add(src.id);
-        targets.push({ key, id: src.id, url: src.url });
+        targets.push({ id: src.id, url: src.url });
       }
     }
     const measured = await Promise.all(
@@ -107,8 +119,6 @@
 
     results = {};
     for (const m of measured) {
-      // Keep the best timing per source id (a source that is fastest for one
-      // file is fastest for all of them).
       const cur = results[m.id];
       if (!cur || (m.ok && (!cur.ok || m.ms < cur.ms))) results[m.id] = { ok: m.ok, ms: m.ms };
     }
@@ -131,127 +141,156 @@
     return null;
   }
 
-  function render() {
-    const best = chosen || bestSource() || sourceById("github");
-    const bestId = best ? best.id : "github";
-
-    el.files.textContent = "";
-    for (const [key, file] of Object.entries(manifest.files)) {
-      const src = file.sources.find((s) => s.id === bestId) || file.sources[0];
-      const row = document.createElement("div");
-      row.className = "file";
-
-      const info = document.createElement("div");
-      const label = document.createElement("div");
-      label.className = "f-label";
-      label.textContent = file.label;
-      const meta = document.createElement("div");
-      meta.className = "f-meta";
-      meta.textContent = file.note;
-      info.append(label, meta);
-
-      const size = document.createElement("div");
-      size.className = "f-size";
-      size.textContent = file.size;
-
-      const link = document.createElement("a");
-      link.className = "btn primary";
-      link.href = src.url;
-      link.setAttribute("download", file.name);
-      link.textContent = "下载";
-
-      const srcTag = document.createElement("div");
-      const r = results[src.id];
-      const isBest = src.id === bestId && (!r || r.ok);
-      srcTag.className = "f-src" + (isBest ? " best" : r && !r.ok ? " slow" : "");
-      srcTag.textContent = r ? (r.ok ? `${src.label} · ${fmtMs(r.ms)}` : `${src.label} · 不可达`) : src.label;
-
-      row.append(info, size, srcTag, link);
-      el.files.append(row);
-    }
-
-    updateStatus();
+  function currentSourceId() {
+    const best = chosen || bestSource();
+    return best ? best.id : null;
   }
 
-  function updateStatus() {
-    // Before the first probe returns there is no verdict yet; keep the list
-    // usable and say we are still measuring.
-    if (!Object.keys(results).length) {
+  function paintDownload() {
+    const file = manifest && manifest.files[form];
+    if (!file) return;
+    const id = currentSourceId();
+    const src = id ? file.sources.find((s) => s.id === id) : null;
+    const href = (src || file.sources[0]).url;
+
+    for (const b of el.buttons) {
+      b.a.setAttribute("href", href);
+      b.a.setAttribute("download", file.name);
+      b.text.textContent = `${FORM_TEXT[form] || file.label} · ${file.size}`;
+    }
+
+    for (const group of el.tabs) {
+      for (const t of group.querySelectorAll("button")) {
+        t.setAttribute("aria-selected", String(t.dataset.form === form));
+      }
+    }
+  }
+
+  function paintStatus() {
+    const ids = Object.keys(results);
+    if (!ids.length) {
       el.status.textContent = "正在测速…";
       el.status.className = "probe";
       el.note.textContent =
-        "下载链接已经可用（默认指向 GitHub Releases）；测速完成后会自动切到最快的源。";
+        "下载链接已经可用（默认指向 GitHub Releases）；测速完成后会切到最快的源。";
       return;
     }
+
     const best = chosen || bestSource();
     if (!best) {
-      el.status.textContent = "未测到可用源，已回退 GitHub";
+      el.status.textContent = "所有源都不可达，已回退 GitHub";
       el.status.className = "probe failed";
       el.note.textContent =
-        "所有源都没能完成探测（可能是网络或跨域限制）。下载仍然可用，指向 GitHub Releases。";
+        "探测没能完成（可能是网络或跨域限制）。链接仍然有效，指向 GitHub Releases。";
       return;
     }
     const src = sourceById(best.id);
-    el.status.textContent = `最快：${src ? src.label : best.id} · ${fmtMs(best.ms)}`;
+    el.status.textContent = `最快 ${src ? src.label : best.id} · ${fmtMs(best.ms)}`;
     el.status.className = "probe done";
     el.note.textContent =
-      "测速方式：每个源发一次 Range 请求，读回前 64 KB 计时（不支持 Range 的源读到 64 KB 立即断开）；结果只缓存在本机 30 分钟。切换源不会影响文件内容。";
+      "测速方式：每个源探一次，读回前 64 KB 计时（不支持 Range 的源读到 64 KB 立即断开）；结果只缓存在本机 30 分钟。换源不改变文件。";
   }
 
-  function renderPicker() {
-    el.pick.textContent = "";
+  function paintPicker() {
+    if (!el.pick) return;
     const best = bestSource();
-    const ids = [...new Set(Object.values(manifest.files).flatMap((f) => f.sources.map((s) => s.id)))];
+    const ids = [
+      ...new Set(Object.values(manifest.files).flatMap((f) => f.sources.map((s) => s.id))),
+    ];
+    el.pick.textContent = "";
     for (const id of ids) {
       const src = sourceById(id);
       const opt = document.createElement("option");
       opt.value = id;
       const r = results[id];
       const label = src ? src.label : id;
-      opt.textContent = best && best.id === id ? `${label}（最快）` : r && !r.ok ? `${label}（不可达）` : label;
+      opt.textContent =
+        best && best.id === id
+          ? `${label}（最快）`
+          : r && !r.ok
+            ? `${label}（不可达）`
+            : label;
       el.pick.append(opt);
     }
-    el.pick.value = chosen ? chosen.id : best ? best.id : "github";
+    const active = currentSourceId();
+    if (active) el.pick.value = active;
+  }
+
+  function paint() {
+    paintDownload();
+    paintPicker();
+    paintStatus();
   }
 
   async function run(force) {
     try {
       if (!manifest) manifest = await loadManifest();
-      // The hero repeats the installer size; sources.json is the only place it
-      // is written, so read it instead of trusting a hard-coded number.
-      const heroSize = document.getElementById("hero-size");
-      if (heroSize && manifest.files.setup) heroSize.textContent = manifest.files.setup.size;
-      // Paint the list before measuring: a blank download area while the probe
-      // runs looks broken, and the default source is always a working link.
-      renderPicker();
-      render();
+      if (el.heroSize && manifest.files.setup) el.heroSize.textContent = manifest.files.setup.size;
+      // Paint before measuring: the default source is a working link, and a
+      // grey "正在测速…" with no button would look broken.
+      paint();
       await probeAll(force);
-      renderPicker();
-      render();
+      paint();
     } catch (err) {
       el.status.textContent = "清单加载失败：" + err.message;
       el.status.className = "probe failed";
     }
   }
 
-  el.pick.addEventListener("change", () => {
-    const src = sourceById(el.pick.value);
-    const r = results[el.pick.value];
-    chosen = src ? { id: src.id, ms: r ? r.ms : 0 } : null;
-    render();
-    renderPicker();
-  });
+  for (const group of el.tabs) {
+    group.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-form]");
+      if (!btn) return;
+      form = btn.dataset.form;
+      paint();
+    });
+  }
 
-  el.reprobe.addEventListener("click", () => {
-    sessionStorage.removeItem(CACHE_KEY);
-    run(true);
-  });
+  if (el.pick) {
+    el.pick.addEventListener("change", () => {
+      const src = sourceById(el.pick.value);
+      chosen = src ? { id: src.id } : null;
+      paint();
+    });
+  }
+
+  if (el.reprobe) {
+    el.reprobe.addEventListener("click", () => {
+      sessionStorage.removeItem(CACHE_KEY);
+      chosen = null;
+      run(true);
+    });
+  }
 
   run(false);
 })();
 
+// Copy buttons: copy the code block above the button, no clipboard polyfill.
+(() => {
+  for (const btn of document.querySelectorAll(".cmd .copy")) {
+    btn.addEventListener("click", async () => {
+      const cmd = btn.closest(".cmd");
+      const code = cmd && cmd.querySelector("code");
+      if (!code) return;
+      const text = code.innerText;
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (_) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.append(ta);
+        ta.select();
+        try { document.execCommand("copy"); } catch (_) {}
+        ta.remove();
+      }
+      const old = btn.textContent;
+      btn.textContent = "已复制";
+      setTimeout(() => { btn.textContent = old; }, 1400);
+    });
+  }
+})();
+
 // Demo player: one audio element, so starting a second track stops the first.
-// Nothing loads until a track is clicked (preload=none is implied by no src).
 (() => {
   const tracks = [...document.querySelectorAll(".track")];
   if (!tracks.length) return;
@@ -271,8 +310,7 @@
     for (const t of tracks) {
       const on = t === current;
       t.classList.toggle("on", on);
-      const span = t.querySelector(".play span");
-      span.textContent = on && !audio.paused ? "❚❚" : "▶";
+      t.querySelector(".play span").textContent = on && !audio.paused ? "❚❚" : "▶";
       const bar = t.querySelector(".t-bar span");
       const time = t.querySelector(".t-time");
       if (on) {
@@ -306,13 +344,11 @@
       current = t;
       audio.src = t.dataset.src;
       audio.play().catch(() => {
-        // Autoplay refused or the file is missing: leave the row idle.
         if (current === t) stop();
       });
       paint();
     });
 
-    // Clicking the bar seeks; without this the strip is decoration.
     t.querySelector(".t-bar").addEventListener("click", (e) => {
       if (t !== current || !audio.duration) return;
       const rect = e.currentTarget.getBoundingClientRect();

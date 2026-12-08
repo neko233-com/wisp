@@ -1,0 +1,63 @@
+=== width 390 ===
+{
+  "target": "https://wisp.neko233.com/",
+  "tabs": [
+    "setup",
+    "portable",
+    "cli"
+  ],
+  "form": "setup",
+  "href": "download/wisp-setup-0.4.0-amd64.exe",
+  "text": "下载 Windows x64 · 4.58 MB",
+  "status": "最快 Cloudflare CDN · 597 ms",
+  "hero": "4.58 MB",
+  "audio": 3,
+  "groups": 2,
+  "copies": 4,
+  "overflow": -15,
+  "wide": [],
+  "portable": "download/wisp-0.4.0-win64-portable.zip"
+}
+site-audit OK
+=== width 768 ===
+{
+  "target": "https://wisp.neko233.com/",
+  "tabs": [
+    "setup",
+    "portable",
+    "cli"
+  ],
+  "form": "setup",
+  "href": "download/wisp-setup-0.4.0-amd64.exe",
+  "text": "下载 Windows x64 · 4.58 MB",
+  "status": "最快 Cloudflare CDN · 754 ms",
+  "hero": "4.58 MB",
+  "audio": 3,
+  "groups": 2,
+  "copies": 4,
+  "overflow": -15,
+  "wide": [],
+  "portable": "download/wisp-0.4.0-win64-portable.zip"
+}
+site-audit OK
+=== width 1440 ===
+{
+  "target": "https://wisp.neko233.com/",
+  "tabs": [
+    "setup",
+    "portable",
+    "cli"
+  ],
+  "form": "setup",
+  "href": "download/wisp-setup-0.4.0-amd64.exe",
+  "text": "下载 Windows x64 · 4.58 MB",
+  "status": "最快 Cloudflare CDN · 670 ms",
+  "hero": "4.58 MB",
+  "audio": 3,
+  "groups": 2,
+  "copies": 4,
+  "overflow": -15,
+  "wide": [],
+  "portable": "download/wisp-0.4.0-win64-portable.zip"
+}
+site-audit OK

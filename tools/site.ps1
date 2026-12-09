@@ -8,7 +8,8 @@
 #   pwsh tools/site.ps1 -Deploy    # stage and publish with cf
 param(
     [switch]$Deploy,
-    [switch]$RefreshDemos
+    [switch]$RefreshDemos,
+    [string]$Ffmpeg = "ffmpeg"
 )
 
 $ErrorActionPreference = "Stop"
@@ -75,26 +76,37 @@ if ($previousVersion -and $previousVersion -ne $version) {
 
 # Demo excerpts: rendered by the shipped CLI, mixed to mono 16-bit by
 # tools/clip so the page plays them without pulling 8 MB each. Cached in
-# website/assets — pass -RefreshDemos after the engine changes.
+# website/assets — pass -RefreshDemos after the engine changes. The excerpts are
+# mp3: three 14 s mono wav files were 3.84 MB of the first load, the same audio
+# at 160k is 0.82 MB. wav -> clip -> mp3 keeps the clip tool unchanged.
 $demos = @(
     @{ id = "neon-drive"; from = 0; to = 32 },
     @{ id = "berlin-deep"; from = 0; to = 32 },
     @{ id = "cinematic-drift"; from = 16; to = 48 }
 )
 $cli = "build/windows-amd64/cli/$slug.exe"
-$missing = -not (Test-Path "website/assets/demo-neon-drive.wav")
+$missing = -not (Test-Path "website/assets/demo-neon-drive.mp3")
 if ($RefreshDemos -or $missing) {
     if (-not (Test-Path $cli)) { throw "missing $cli (run tools/package.ps1 first)" }
+    if (-not (Get-Command go -ErrorAction SilentlyContinue)) {
+        throw "go is not on PATH; tools/clip cannot run (needed only with -RefreshDemos)"
+    }
+    $encoder = (Get-Command $Ffmpeg -ErrorAction SilentlyContinue).Source
+    if (-not $encoder) { throw "ffmpeg not found; pass -Ffmpeg <path\to\ffmpeg.exe>" }
     $tmp = Join-Path $env:TEMP "wisp-site"
     New-Item -ItemType Directory -Force $tmp | Out-Null
     foreach ($d in $demos) {
         $proj = Join-Path $tmp "$($d.id).wisp"
         $wav = Join-Path $tmp "$($d.id).wav"
+        $excerpt = Join-Path $tmp "$($d.id)-14s.wav"
         & $cli demo $d.id -o $proj | Out-Null
         & $cli render $proj -o $wav --from $d.from --to $d.to | Out-Null
         if ($LASTEXITCODE -ne 0) { throw "render failed for $($d.id)" }
-        go run ./tools/clip -in $wav -out "website/assets/demo-$($d.id).wav" -sec 14
+        go run ./tools/clip -in $wav -out $excerpt -sec 14
         if ($LASTEXITCODE -ne 0) { throw "clip failed for $($d.id)" }
+        & $encoder -hide_banner -loglevel error -y -i $excerpt -ac 1 -ar 48000 `
+            -codec:a libmp3lame -b:a 160k "website/assets/demo-$($d.id).mp3"
+        if ($LASTEXITCODE -ne 0) { throw "mp3 encode failed for $($d.id)" }
     }
 } else {
     Write-Host "demo excerpts already staged (use -RefreshDemos to rebuild)"

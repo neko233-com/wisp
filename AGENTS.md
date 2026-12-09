@@ -76,6 +76,21 @@ render, or a wrong `<html lang>`. Never wrap a cached `id` node inside a
 translated parent — `innerHTML` rebuilds children and every cached reference goes
 stale.
 
+Metadata is part of the page: absolute OG/Twitter values (`og:image` must be a
+full URL or every unfurler resolves it against its own origin),
+`rel=canonical`, `SoftwareApplication` JSON-LD, `robots.txt` and `sitemap.xml`.
+The audit fails when canonical is missing. Verify served files with
+`curl.exe`, not `Invoke-WebRequest` — PowerShell's client gets a bot-shaped 404
+from the edge while curl gets 200.
+
+## Evidence
+
+Archived audio evidence is mono mp3 (48 kHz, 96k), not wav:
+`pwsh tools/evidence-audio.ps1 -Ffmpeg <path>` transcodes and rewrites
+`path` / `original_name` / `sha256` in the owning `evidence.json`. A record must
+always name a file that exists. `*.wav` stays ignored for renders and site
+excerpts.
+
 ## Audio rules
 
 - Never allocate, lock, or block in `gtrack.render` / `inst.Render`.

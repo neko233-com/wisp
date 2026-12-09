@@ -56,7 +56,13 @@ foreach ($key in $src.files.PSObject.Properties.Name) {
         $file.size = Format-MB (Get-Item $staged).Length
     }
     foreach ($s in $file.sources) {
-        if ($s.url -notmatch '^https?://') { $s.url = "download/$($file.name)" }
+        if ($s.url -notmatch '^https?://') {
+            $s.url = "download/$($file.name)"
+        } elseif ($s.url -match '/releases/download/') {
+            # A release URL names a tag and an asset; both move with the version
+            # or the mirror hands out last release's file.
+            $s.url = $s.url -replace '/download/v[\d.]+/[^/]+$', "/download/v$version/$($file.name)"
+        }
     }
 }
 $src | ConvertTo-Json -Depth 8 | Set-Content $srcPath -Encoding utf8

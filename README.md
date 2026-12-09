@@ -1,4 +1,4 @@
-# Wisp 0.4.0
+# Wisp 0.4.1
 
 Agent-native audio workstation. Go engine, MyGo native GPU UI, everything in one
 binary plus a headless CLI for agents. Reaper is the bar — arrangement timeline,
@@ -18,7 +18,7 @@ is platform neutral — nothing here is macOS-only chrome.
 
 - Site: **https://wisp.neko233.com** (mirror picker measures every source and
   hands you the fastest one)
-- Release assets: **https://github.com/neko233-com/wisp/releases/tag/v0.4.0**
+- Release assets: **https://github.com/neko233-com/wisp/releases/tag/v0.4.1**
 
 ## Platform
 
@@ -184,7 +184,7 @@ HTTP while a human drags clips in the same window.
 Changes go through [OpenAgentRule](https://github.com/neko233-com/OpenAgentRule):
 `oar propose` → implement → `oar evidence add` → `oar validate` → `oar done`.
 Active spec lives in `agent-rule/specs/`, history in `agent-rule/archive/`.
-Evidence for the 0.4.0 changes is in `docs/evidence/` and `testdata/evidence/`.
+Evidence for the 0.4.1 changes is in `docs/evidence/` and `testdata/evidence/`.
 
 ## Known limits
 

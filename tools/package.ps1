@@ -20,8 +20,10 @@ Copy-Item "examples/plugins/py-drive" "$out/plugins/py-drive" -Recurse -Force
 Copy-Item "examples/demos/*.wisp" "$out/" -Force
 
 # The agent CLI ships beside the GUI so a headless agent can drive the same
-# projects the window opens.
-go build -trimpath -ldflags "-s -w" -o "$out/cli/wisp.exe" ./cmd/wisp
+# projects the window opens. The version is stamped from mygo.json, which is
+# then the only place a release number lives.
+$stamp = "-X github.com/neko233-com/wisp/internal/cli.Version=$version"
+go build -trimpath -ldflags "-s -w $stamp" -o "$out/cli/wisp.exe" ./cmd/wisp
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 $app = Get-Item "$out/Wisp.exe" -Force
@@ -32,9 +34,13 @@ if ($app.Length -eq $cli.Length) {
 $appMb = [math]::Round($app.Length / 1MB, 2)
 $cliMb = [math]::Round($cli.Length / 1MB, 2)
 
-# A portable build that cannot run headless is worthless: prove the CLI answers.
+# A portable build that cannot run headless is worthless: prove the CLI answers,
+# and that it answers with the version this package claims.
 $cliVersion = & "$out/cli/wisp.exe" version
 if ($LASTEXITCODE -ne 0) { throw "cli\wisp.exe version failed" }
+if ($cliVersion -notmatch [regex]::Escape($version)) {
+    throw "cli reports '$cliVersion' but mygo.json says $version (ldflags stamp lost)"
+}
 Write-Host "cli: $cliVersion"
 
 # Portable zip: GUI, CLI, plugins and the demos, nothing else.

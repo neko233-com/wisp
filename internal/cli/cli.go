@@ -20,8 +20,10 @@ import (
 	"github.com/neko233-com/wisp/internal/session"
 )
 
-// Version is the CLI and app version.
-const Version = "0.4.0"
+// Version is the CLI and app version. tools/package.ps1 stamps it from
+// mygo.json with -ldflags -X, so this default only shows in a bare `go build`
+// and the release version has exactly one source.
+var Version = "0.0.0-dev"
 
 const usage = `wisp — agent-native audio workstation CLI
 

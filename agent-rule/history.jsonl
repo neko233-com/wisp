@@ -90,3 +90,4 @@
 {"id":"9710c25f2130ac08578bc93857a2e068","time":"2026-12-09T15:47:17.0719033Z","action":"evidence","change":"2026-12-09-audio-mp3-everywhere","details":"ev-001 log"}
 {"id":"c7caba1bbff6c3e9872cb1957a334347","time":"2026-12-09T15:47:17.3046071Z","action":"evidence","change":"2026-12-09-audio-mp3-everywhere","details":"ev-002 audio"}
 {"id":"4ba7a4c17b01719331f62504bff1a1a4","time":"2026-12-09T15:47:17.6241201Z","action":"archived","change":"2026-12-09-audio-mp3-everywhere","agent":"agent","details":"2026-12-09-audio-mp3-everywhere"}
+{"id":"eb3517c268abab89f046a33cdc3a8334","time":"2026-12-09T16:18:10.8012131Z","action":"proposed","change":"2026-12-10-release-0.4.1","details":"release"}

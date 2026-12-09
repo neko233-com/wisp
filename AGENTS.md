@@ -85,6 +85,13 @@ The audit fails when canonical is missing. Verify served files with
 `curl.exe`, not `Invoke-WebRequest` — PowerShell's client gets a bot-shaped 404
 from the edge while curl gets 200.
 
+Order of a release: tag → `release.yml` builds the assets → `site.ps1 -Deploy`,
+which stages those bytes so both mirrors serve one file. `/download/*` matches
+only the plain path (`?cb=` 404s), so check an asset by downloading it and
+comparing sha256 against the release, not by adding a cache buster. Release
+notes live in `docs/release-notes/v<version>.md` and are applied with
+`gh release edit v<version> --notes-file`.
+
 ## Evidence
 
 Archived audio evidence is mono mp3 (48 kHz, 96k), not wav:

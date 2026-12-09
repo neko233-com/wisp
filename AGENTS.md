@@ -62,7 +62,8 @@ The download area shows one form at a time (安装包 / 便携版 / Agent CLI) �
 list of every file. Publish with `pwsh tools/site.ps1 -Deploy` (`cf deploy`,
 never `cf pages deploy` — the CLI rejects legacy Pages). Binaries are staged from
 `build/` into `website/download/` and stay out of git; `sources.json` is the
-single source of version, sizes and mirrors.
+single source of version, sizes and mirrors. The three listenable excerpts are
+mp3 (`-RefreshDemos -Ffmpeg <path>`); never re-stage them as wav.
 
 `node tools/site-audit.mjs <url> [--width 390] [--shot out.png] [--lang en]` is
 the gate for a page change: it waits for the probe and fails on a missing tab,

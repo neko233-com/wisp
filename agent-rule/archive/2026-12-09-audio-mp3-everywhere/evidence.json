@@ -1,0 +1,22 @@
+{
+  "items": [
+    {
+      "id": "ev-001",
+      "type": "log",
+      "path": "evidence/001.log",
+      "original_name": "demo-mp3.log",
+      "sha256": "bb277a3485a6f77699efd1fd882bd855d5b0ded5b338a5d7515cae643f0cb413",
+      "description": "Three mp3 excerpts 200 audio/mpeg 281325 B each, old wav path 404, audit OK, pack 7.17 -\u003e 4.13 MiB.",
+      "added_at": "2026-12-09T15:47:16.9967369Z"
+    },
+    {
+      "id": "ev-002",
+      "type": "audio",
+      "path": "evidence/002.mp3",
+      "original_name": "demo-neon-drive.mp3",
+      "sha256": "d7b50b7ebd13966bfa8932bf3b3a858607c9fc79a0c3e568e4a919c1f4fa2e7b",
+      "description": "The shipped 160k mono excerpt: audible lead, ~0.27 MB, the exact file the page plays.",
+      "added_at": "2026-12-09T15:47:17.1891724Z"
+    }
+  ]
+}

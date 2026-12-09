@@ -1,0 +1,7 @@
+demo-neon-drive.mp3 -> 200 audio/mpeg 281325
+demo-berlin-deep.mp3 -> 200 audio/mpeg 281325
+demo-cinematic-drift.mp3 -> 200 audio/mpeg 281325
+old wav path now: 404 (expected 404, replaced)
+site-audit: 3 players, OK
+local git: pack 7.17 MiB -> 4.13 MiB after filter-branch + gc
+remote github size: 7862 KB (tag v0.4.0 keeps testdata/evidence/bounce-proof.wav 2.30 MB)

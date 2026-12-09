@@ -30,9 +30,9 @@
     {
       "id": "ev-004",
       "type": "audio",
-      "path": "evidence/004.wav",
-      "original_name": "demo-berlin-deep.wav",
-      "sha256": "1d360005fafdcc796e135203f5542032b5f2d7735bab076987f0fd47c09bb20a",
+      "path": "evidence/004.mp3",
+      "original_name": "demo-berlin-deep.mp3",
+      "sha256": "f6d201fab60f9ed9881e908a0d56ae6c84b823ded7e14bb421a58c953dab7778",
       "description": "14s excerpt of Berlin Deep served by the redesigned page",
       "added_at": "2026-12-08T08:21:05.5855858Z"
     }

@@ -12,10 +12,10 @@
     {
       "id": "ev-002",
       "type": "audio",
-      "path": "evidence/002.wav",
-      "original_name": "bounce-proof.wav",
-      "sha256": "37b97b70bcae2a28c71f4a60161c2815ce3d6c879ecd8cf819dab4121ae94ac7",
-      "description": "Bounced from an imported RPP via wisp render: 8.0s of audible audio, proves import-\u003eengine-\u003ewav",
+      "path": "evidence/002.mp3",
+      "original_name": "bounce-proof.mp3",
+      "sha256": "4478e07d1be0be5eccf6960e717cf72d1ba68497b111f84d063136e613481037",
+      "description": "Bounced from an imported RPP via wisp render: 8.0s of audible audio, proves import->engine->wav",
       "added_at": "2026-12-08T04:06:59.5539879Z"
     }
   ]

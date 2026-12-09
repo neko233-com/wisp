@@ -12,9 +12,9 @@
     {
       "id": "ev-002",
       "type": "audio",
-      "path": "evidence/002.wav",
-      "original_name": "demo-neon-drive.wav",
-      "sha256": "c6fb5adba402bae224e6f15a42bcc6a8dfb7e6745e9e292f6dc76a9686593317",
+      "path": "evidence/002.mp3",
+      "original_name": "demo-neon-drive.mp3",
+      "sha256": "845181543d85ec5efde2fcc98c10e2ed3b96b28e2e1b579f9f83c49b3875e2f7",
       "description": "Rendered with the exec plugin chain loaded (14 s excerpt): the plugin host still produces audio after the budget split.",
       "added_at": "2026-12-08T16:52:56.5500393Z"
     }

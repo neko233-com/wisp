@@ -21,9 +21,9 @@
     {
       "id": "ev-003",
       "type": "audio",
-      "path": "evidence/003.wav",
-      "original_name": "demo-neon-drive.wav",
-      "sha256": "c6fb5adba402bae224e6f15a42bcc6a8dfb7e6745e9e292f6dc76a9686593317",
+      "path": "evidence/003.mp3",
+      "original_name": "demo-neon-drive.mp3",
+      "sha256": "845181543d85ec5efde2fcc98c10e2ed3b96b28e2e1b579f9f83c49b3875e2f7",
       "description": "14s mono 16-bit excerpt of Neon Drive (124 BPM) rendered by the shipped engine, served at /assets/demo-neon-drive.wav and playable on the site",
       "added_at": "2026-12-08T07:56:20.7611518Z"
     }

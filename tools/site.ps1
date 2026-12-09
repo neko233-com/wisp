@@ -6,9 +6,14 @@
 #
 #   pwsh tools/site.ps1            # stage only
 #   pwsh tools/site.ps1 -Deploy    # stage and publish with cf
+#
+# The GitHub release is the one true artifact: when it exists for this version
+# the staged files come from it, byte for byte, so a visitor who switches mirror
+# gets the same file. Before the release exists the local build is staged.
 param(
     [switch]$Deploy,
     [switch]$RefreshDemos,
+    [switch]$LocalBuild,
     [string]$Ffmpeg = ""
 )
 
@@ -24,6 +29,12 @@ $assets = @(
 )
 
 New-Item -ItemType Directory -Force website/download | Out-Null
+# Only the current version's assets may sit here: a stale name would keep
+# serving a build the page no longer links.
+$keep = $assets | ForEach-Object { $_.to }
+Get-ChildItem website/download -File -Filter "wisp*" |
+    Where-Object { $keep -notcontains $_.Name } |
+    ForEach-Object { Remove-Item $_.FullName -Force; Write-Host "dropped stale $($_.Name)" }
 # Sizes are reported in MB with two decimals everywhere, and a non-empty file
 # never reads as 0.00.
 function Format-MB([long]$bytes) {
@@ -32,12 +43,27 @@ function Format-MB([long]$bytes) {
     return ('{0:0.00} MB' -f $mb)
 }
 
-foreach ($a in $assets) {
-    if (-not (Test-Path $a.from)) {
-        throw "missing build output: $($a.from) (run tools/package.ps1 first)"
+# The release is the artifact of record: staging its bytes means both mirrors
+# hand out an identical file, so a checksum published once is true everywhere.
+# Before the tag exists (or with -LocalBuild) the local build is staged.
+$fromRelease = $false
+if (-not $LocalBuild -and (Get-Command gh -ErrorAction SilentlyContinue)) {
+    gh release download "v$version" -D website/download --clobber 2>$null
+    $fromRelease = ($LASTEXITCODE -eq 0)
+    if ($fromRelease) { Write-Host "staging release v$version" }
+}
+if (-not $fromRelease) {
+    foreach ($a in $assets) {
+        if (-not (Test-Path $a.from)) {
+            throw "missing build output: $($a.from) (run tools/package.ps1 first)"
+        }
+        Copy-Item $a.from "website/download/$($a.to)" -Force
     }
-    Copy-Item $a.from "website/download/$($a.to)" -Force
-    Write-Host ("staged {0} ({1})" -f $a.to, (Format-MB (Get-Item $a.from).Length))
+}
+foreach ($a in $assets) {
+    $staged = "website/download/$($a.to)"
+    if (-not (Test-Path $staged)) { throw "release v$version has no $($a.to)" }
+    Write-Host ("staged {0} ({1})" -f $a.to, (Format-MB (Get-Item $staged).Length))
 }
 
 # sources.json drives both the file list and the mirror probe; keep its version

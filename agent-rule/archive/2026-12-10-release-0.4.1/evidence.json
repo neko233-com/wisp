@@ -1,0 +1,22 @@
+{
+  "items": [
+    {
+      "id": "ev-001",
+      "type": "log",
+      "path": "evidence/001.log",
+      "original_name": "release-0.4.1.log",
+      "sha256": "06098e32de2505f08f84b77acff2e9f436256a043111fcbae47e405f52fcce0d",
+      "description": "v0.4.1 published; CDN and release installer share a sha256; audit green at 390/768/1440 and en.",
+      "added_at": "2026-12-09T16:24:21.1045768Z"
+    },
+    {
+      "id": "ev-002",
+      "type": "audio",
+      "path": "evidence/002.mp3",
+      "original_name": "demo-neon-drive.mp3",
+      "sha256": "d7b50b7ebd13966bfa8932bf3b3a858607c9fc79a0c3e568e4a919c1f4fa2e7b",
+      "description": "The demo excerpt the 0.4.1 page plays; the 0.4.1 engine renders it from the same project.",
+      "added_at": "2026-12-09T16:24:21.3041941Z"
+    }
+  ]
+}

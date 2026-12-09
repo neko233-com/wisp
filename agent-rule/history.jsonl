@@ -91,3 +91,6 @@
 {"id":"c7caba1bbff6c3e9872cb1957a334347","time":"2026-12-09T15:47:17.3046071Z","action":"evidence","change":"2026-12-09-audio-mp3-everywhere","details":"ev-002 audio"}
 {"id":"4ba7a4c17b01719331f62504bff1a1a4","time":"2026-12-09T15:47:17.6241201Z","action":"archived","change":"2026-12-09-audio-mp3-everywhere","agent":"agent","details":"2026-12-09-audio-mp3-everywhere"}
 {"id":"eb3517c268abab89f046a33cdc3a8334","time":"2026-12-09T16:18:10.8012131Z","action":"proposed","change":"2026-12-10-release-0.4.1","details":"release"}
+{"id":"ab46baf2174061572e3a3de0796387a9","time":"2026-12-09T16:24:21.1831533Z","action":"evidence","change":"2026-12-10-release-0.4.1","details":"ev-001 log"}
+{"id":"6ae46dd4c351d5f95b7aaa93bc51a2a2","time":"2026-12-09T16:24:21.3765629Z","action":"evidence","change":"2026-12-10-release-0.4.1","details":"ev-002 audio"}
+{"id":"040b38ba305579ef1d00e41ab4e22b4e","time":"2026-12-09T16:24:33.2769896Z","action":"archived","change":"2026-12-10-release-0.4.1","agent":"agent","details":"2026-12-10-release-0.4.1"}

@@ -20,6 +20,6 @@
 - [x] 4.1 `tools/checks.ps1` clean (cgo=0, build, vet, test, mygo vet).
 - [x] 4.2 `tools/package.ps1` produces `Wisp.exe` 13.80 MB, `cli/wisp.exe` 7.33 MB, portable zip 9.00 MB, setup 4.58 MB; CLI prints `wisp 0.4.1`.
 - [x] 4.3 `tools/site.ps1 -Deploy` publishes 0.4.1 with staged assets and corrected mirror URLs.
-- [ ] 4.4 Tag `v0.4.1`, push, let `.github/workflows/release.yml` build and publish the release, then reconcile `sources.json` sizes with the real assets.
+- [x] 4.4 Tag `v0.4.1`, push, let `.github/workflows/release.yml` build and publish the release (run 48347413544, success), then reconcile `sources.json` sizes with the real assets.
 
 <!-- Stable numeric IDs keep parallel claims working. `oar done <change-id>` checks all boxes and archives. -->

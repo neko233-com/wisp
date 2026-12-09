@@ -1,0 +1,24 @@
+# 0.4.1 release, 2026-12-10T00:24:04.5807217+08:00
+
+release v0.4.1 assets (gh release view):
+  wisp-0.4.1-win64-portable.zip  9435700 B  9 MB
+  wisp-setup-0.4.1-amd64.exe  4800884 B  4.58 MB
+  wisp.exe  7689216 B  7.33 MB
+
+cdn vs release sha256 (installer):
+  cdn     5675CBF53BF68CCCFC25DFBDC81E07370B236836FB682A6A4846A0323724C6E4
+  release 5675CBF53BF68CCCFC25DFBDC81E07370B236836FB682A6A4846A0323724C6E4
+
+endpoints:
+  200 text/html 18536  https://wisp.neko233.com/
+  200 application/json 1805  https://wisp.neko233.com/sources.json
+  200 application/zip 9435700  https://wisp.neko233.com/download/wisp-0.4.1-win64-portable.zip
+  200 application/octet-stream 7689216  https://wisp.neko233.com/download/wisp.exe
+  200 audio/mpeg 281325  https://wisp.neko233.com/assets/demo-neon-drive.mp3
+  200 text/plain; charset=utf-8 2746  https://wisp.neko233.com/robots.txt
+  200 application/xml 435  https://wisp.neko233.com/sitemap.xml
+
+site-audit 390/768/1440: OK, overflow -15, audio 3, canonical present
+site-audit --lang en 1440: OK, 0 empty nodes
+local build: Wisp.exe 13.80 MB (GUI), cli/wisp.exe 7.33 MB (CUI, prints wisp 0.4.1)
+cli version source: mygo.json -> ldflags -X internal/cli.Version; package fails on mismatch

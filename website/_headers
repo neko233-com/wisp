@@ -4,7 +4,7 @@
   Referrer-Policy: strict-origin-when-cross-origin
 
 /download/*
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: public, max-age=600
 
 /assets/*
   Cache-Control: public, max-age=604800

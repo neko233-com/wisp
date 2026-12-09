@@ -9,7 +9,7 @@
 param(
     [switch]$Deploy,
     [switch]$RefreshDemos,
-    [string]$Ffmpeg = "ffmpeg"
+    [string]$Ffmpeg = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -91,8 +91,26 @@ if ($RefreshDemos -or $missing) {
     if (-not (Get-Command go -ErrorAction SilentlyContinue)) {
         throw "go is not on PATH; tools/clip cannot run (needed only with -RefreshDemos)"
     }
-    $encoder = (Get-Command $Ffmpeg -ErrorAction SilentlyContinue).Source
-    if (-not $encoder) { throw "ffmpeg not found; pass -Ffmpeg <path\to\ffmpeg.exe>" }
+    # -Ffmpeg wins; otherwise WISP_FFMPEG, the per-user Tools install, winget's
+    # link, then PATH. The per-user path matches where this project keeps go.
+    $encoder = $null
+    if ($Ffmpeg) {
+        if (Test-Path $Ffmpeg) { $encoder = (Resolve-Path $Ffmpeg).Path }
+        else { $encoder = (Get-Command $Ffmpeg -ErrorAction SilentlyContinue).Source }
+    }
+    if (-not $encoder) {
+        foreach ($cand in @($env:WISP_FFMPEG,
+                            (Join-Path $env:USERPROFILE "Tools\ffmpeg\bin\ffmpeg.exe"),
+                            (Join-Path $env:LOCALAPPDATA "Microsoft\WinGet\Links\ffmpeg.exe"))) {
+            if ($cand -and (Test-Path $cand)) { $encoder = (Resolve-Path $cand).Path; break }
+        }
+    }
+    if (-not $encoder) {
+        $encoder = (Get-Command ffmpeg -ErrorAction SilentlyContinue).Source
+    }
+    if (-not $encoder) {
+        throw "ffmpeg not found; pass -Ffmpeg <path\to\ffmpeg.exe> or set WISP_FFMPEG (looked in PATH, %USERPROFILE%\Tools\ffmpeg\bin, winget links)"
+    }
     $tmp = Join-Path $env:TEMP "wisp-site"
     New-Item -ItemType Directory -Force $tmp | Out-Null
     foreach ($d in $demos) {

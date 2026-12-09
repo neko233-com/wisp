@@ -1,0 +1,22 @@
+{
+  "items": [
+    {
+      "id": "ev-001",
+      "type": "log",
+      "path": "evidence/001.log",
+      "original_name": "site-seo.log",
+      "sha256": "c66d88b97ac7797eb17ad018e222f3c4e9250e5eec14c06176331a21ad8608b9",
+      "description": "curl: robots 200 with our Sitemap line, sitemap 200 with 2 url entries, manifest 200, canonical present, audit OK.",
+      "added_at": "2026-12-09T14:44:41.168026Z"
+    },
+    {
+      "id": "ev-002",
+      "type": "audio",
+      "path": "evidence/002.mp3",
+      "original_name": "001.mp3",
+      "sha256": "845181543d85ec5efde2fcc98c10e2ed3b96b28e2e1b579f9f83c49b3875e2f7",
+      "description": "The excerpt the page plays; metadata work must not touch the audio path.",
+      "added_at": "2026-12-09T14:44:42.3267571Z"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+tools/evidence-audio.ps1 run (ffmpeg N-129746-g840e827cc0, libmp3lame, 96k mono 48 kHz)
+before: 13 wav = 23.07 MB   after: 13 mp3 = 1.61 MB   saved 21.46 MB
+
+2026-12-08-format-interop/002      2.20 -> 0.09
+2026-12-08-logic-ui/003           2.20 -> 0.09
+2026-12-08-pure-go-plugins/003    2.20 -> 0.09
+2026-12-08-release-0.4.0/001      2.20 -> 0.09
+2026-12-08-sample-library/003     2.20 -> 0.09
+2026-12-08-silent-subprocess/002  2.20 -> 0.09
+2026-12-08-site-audit-0.4.0/003   1.28 -> 0.16
+2026-12-08-site-bowel-look/004    1.28 -> 0.16
+2026-12-08-website-0.4.0/003      1.28 -> 0.16
+2026-12-08-wisp-cli/003           2.20 -> 0.09
+2026-12-09-plugin-init-budget/002 1.28 -> 0.16
+2026-12-09-release-artifact-split/001 1.28 -> 0.16
+2026-12-09-website-i18n/001       1.28 -> 0.16
+
+git ls-files agent-rule/archive: tracked wav=0, tracked mp3=13
+every evidence.json rewritten with path/original_name/sha256 of the mp3 on disk

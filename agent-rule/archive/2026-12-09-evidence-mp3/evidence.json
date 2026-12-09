@@ -1,0 +1,22 @@
+{
+  "items": [
+    {
+      "id": "ev-001",
+      "type": "log",
+      "path": "evidence/001.log",
+      "original_name": "evidence-mp3.log",
+      "sha256": "81cff7fd61b4a2cbdaeaee0b6e0b54b8d5bdc385e20cc9f4e1435100c099bad9",
+      "description": "13 wav -\u003e 13 mp3, 23.07 MB -\u003e 1.61 MB; per-file sizes; tracked wav=0 mp3=13.",
+      "added_at": "2026-12-09T14:44:33.5133762Z"
+    },
+    {
+      "id": "ev-002",
+      "type": "audio",
+      "path": "evidence/002.mp3",
+      "original_name": "001.mp3",
+      "sha256": "4478e07d1be0be5eccf6960e717cf72d1ba68497b111f84d063136e613481037",
+      "description": "A transcoded evidence excerpt (96k mono 48 kHz): listenable proof that the compressed form keeps the content.",
+      "added_at": "2026-12-09T14:44:39.8810588Z"
+    }
+  ]
+}

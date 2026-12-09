@@ -1,0 +1,10 @@
+{
+  "id": "2026-12-09-site-seo",
+  "capability": "website",
+  "profile": "audio",
+  "visual": false,
+  "scope": [
+    "website/**;tools/site.ps1;tools/site-audit.mjs"
+  ],
+  "created_at": "2026-12-09T14:44:08.6989562Z"
+}

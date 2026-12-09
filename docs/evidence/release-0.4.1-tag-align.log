@@ -1,0 +1,17 @@
+# v0.4.1 tag alignment, 2026-12-10T01:41:17.0988133+08:00
+tag v0.4.1 -> 348716f (== main HEAD)
+release rebuilt at 04486f3 by release.yml: dispatch 48363677432 success, tag push 48363673659 success
+duplicate run from the docs-only tag move 48364315597 cancelled before upload
+
+assets (gh release view v0.4.1):
+  wisp-0.4.1-win64-portable.zip  9435700 B  sha256:3106826af035f38d24c7b8d1f90efec3dc321667297007afdb76386c288f5e1c
+  wisp-setup-0.4.1-amd64.exe  4798193 B  sha256:5f20a1d53e670a811c13356ad157d6e7bb8906330695b1668245ca9de3f1ef37
+  wisp.exe  7689216 B  sha256:91aded119ace31edafd3c69d03964a7923f0e632235e8ab02ed828c3ceeccdf6
+
+cdn sha256 equals release:
+  wisp-setup-0.4.1-amd64.exe  5F20A1D53E670A811C13356AD157D6E7BB8906330695B1668245CA9DE3F1EF37
+  wisp-0.4.1-win64-portable.zip  3106826AF035F38D24C7B8D1F90EFEC3DC321667297007AFDB76386C288F5E1C
+  wisp.exe  91ADED119ACE31EDAFD3C69D03964A7923F0E632235E8AB02ED828C3CEECCDF6
+
+ci 48364285850 on 348716f: success
+site-audit 1440: OK (overflow -15, audio 3)

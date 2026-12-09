@@ -1,0 +1,22 @@
+{
+  "items": [
+    {
+      "id": "ev-001",
+      "type": "log",
+      "path": "evidence/001.log",
+      "original_name": "release-0.4.1-tag-align.log",
+      "sha256": "6b2026505ee44ef30659a6f31151e2be9b3e43c7bc2c54d8abeb5c3500918522",
+      "description": "Tag now equals main HEAD; rebuilt release digests match the notes; CDN shares them; duplicate build cancelled.",
+      "added_at": "2026-12-09T17:41:18.2441064Z"
+    },
+    {
+      "id": "ev-002",
+      "type": "audio",
+      "path": "evidence/002.mp3",
+      "original_name": "demo-berlin-deep.mp3",
+      "sha256": "ce72f37c49220ace9769be42ae675d1bce722a0a3c76322b96c0db6e1bf53b1f",
+      "description": "Excerpt the 0.4.1 page serves; proves the deployed site still plays after the redeploy.",
+      "added_at": "2026-12-09T17:41:18.5293169Z"
+    }
+  ]
+}

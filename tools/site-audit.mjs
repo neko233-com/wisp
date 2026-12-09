@@ -197,6 +197,7 @@ async function evaluate(cdp, expression) {
         audio: document.querySelectorAll("#listen .track").length,
         groups: document.querySelectorAll("#dl-tabs, #dl-tabs-2").length,
         copies: document.querySelectorAll(".cmd .copy").length,
+        canonical: (document.querySelector('link[rel="canonical"]') || {}).href || "",
         overflow: document.documentElement.scrollWidth - window.innerWidth,
         wide: [...document.querySelectorAll("body *")]
           .filter((e) => e.getBoundingClientRect().right > window.innerWidth + 1)
@@ -245,6 +246,7 @@ async function evaluate(cdp, expression) {
     }
     if (report.overflow > 1) problems.push(`horizontal overflow: ${report.overflow}px`);
     if (report.audio !== 3) problems.push(`demo players = ${report.audio}, want 3`);
+    if (!report.canonical) problems.push("no rel=canonical link");
     if (i18nReport) {
       if (i18nReport.nodes < 40) {
         problems.push(`i18n nodes = ${i18nReport.nodes}, want >= 40`);

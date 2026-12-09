@@ -43,6 +43,7 @@ foreach ($a in $assets) {
 # and sizes in step with what was just staged.
 $srcPath = "website/sources.json"
 $src = Get-Content $srcPath -Raw | ConvertFrom-Json
+$previousVersion = $src.version
 $src.version = $version
 $src.released = (Get-Date).ToString("yyyy-MM-dd")
 foreach ($key in $src.files.PSObject.Properties.Name) {
@@ -59,6 +60,18 @@ foreach ($key in $src.files.PSObject.Properties.Name) {
 }
 $src | ConvertTo-Json -Depth 8 | Set-Content $srcPath -Encoding utf8
 Write-Host "updated $srcPath for $version"
+
+# The page hardcodes the version in the brand, the release links and the
+# structured data. Follow mygo.json so a bump cannot leave a 0.4.0 link behind
+# pointing at a tag that no longer matches the download.
+if ($previousVersion -and $previousVersion -ne $version) {
+    $htmlPath = "website/index.html"
+    $html = Get-Content $htmlPath -Raw
+    if ($html.Contains($previousVersion)) {
+        Set-Content $htmlPath ($html.Replace($previousVersion, $version)) -Encoding utf8NoBOM
+        Write-Host "index.html: $previousVersion -> $version"
+    }
+}
 
 # Demo excerpts: rendered by the shipped CLI, mixed to mono 16-bit by
 # tools/clip so the page plays them without pulling 8 MB each. Cached in

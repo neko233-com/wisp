@@ -1,0 +1,5 @@
+--- punch error path (real binary) ---
+wisp exec: wisp: punch range ends before the take starts (1.000 ≤ 2.000)
+exit status 1
+--- state input block ---
+{"project":"ev","path":"C:\\Users\\14170\\AppData\\Local\\Temp\\wisp-ev-take\\ev.wisp","bpm":120,"beat":0,"playing":false,"dirty":false,"loop":{"enabled":false,"start":0,"end":16},"metronome":{"enabled":false,"level":0.6},"recording":false,"input":{"devices":{"audio":0,"midi":-1,"monitor":false,"countIn":1,"latencyMs":0},"monitor":false,"peak":0,"countInLeft":0,"countInTotal":0,"outputLatencyMs":0,"punchToLoop":false},"tracks":null}

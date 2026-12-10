@@ -622,6 +622,22 @@ func (a *App) inputPanel(c *ui.Context) {
 			s.SetMonitor(on)
 		}
 		ui.Text(c, "Monitor").FontSize(10).TextColor(colMuted)
+		ui.Box(c).Grow(1)
+		if ms := int(s.OutputLatency().Milliseconds()); ms > 0 {
+			// Measured, not typed: this is what the device still owes the speaker.
+			ui.Textf(c, "out %d ms", ms).FontSize(9).TextColor(colFaint)
+		}
+	})
+	ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
+		on := s.PunchToLoop()
+		if ui.Switch(c, &on).Changed() {
+			s.SetPunchToLoop(on)
+		}
+		ui.Text(c, "Punch to loop").FontSize(10).TextColor(colMuted)
+		ui.Box(c).Grow(1)
+		if s.PunchToLoop() {
+			ui.Textf(c, "%.0f–%.0f", s.Project().Loop.Start, s.Project().Loop.End).FontSize(9).TextColor(colFaint)
+		}
 	})
 	// The meter is only meaningful while monitoring: pushing blocks without
 	// hearing them is not a level, it is a queue.

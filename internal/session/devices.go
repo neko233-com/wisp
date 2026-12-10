@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/neko233-com/wisp/internal/audio"
 )
@@ -99,6 +100,10 @@ func (s *Session) saveDevices() {
 		s.Logf("error", "devices: %v", err)
 	}
 }
+
+// OutputLatency is the queue the output device still holds. Zero when the
+// platform cannot say.
+func (s *Session) OutputLatency() time.Duration { return s.engine.OutputLatency() }
 
 // MonitorPeak is the input peak for a meter; zero when not monitoring.
 func (s *Session) MonitorPeak() float32 { return s.engine.MonitorLevel() }

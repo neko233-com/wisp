@@ -12,13 +12,14 @@ import (
 )
 
 var (
-	winmm            = syscall.NewLazyDLL("winmm.dll")
-	procWaveOutOpen  = winmm.NewProc("waveOutOpen")
-	procWaveOutClose = winmm.NewProc("waveOutClose")
-	procWaveOutPrep  = winmm.NewProc("waveOutPrepareHeader")
-	procWaveOutWrite = winmm.NewProc("waveOutWrite")
-	procWaveOutReset = winmm.NewProc("waveOutReset")
-	procWaveOutUnprep = winmm.NewProc("waveOutUnprepareHeader")
+	winmm                 = syscall.NewLazyDLL("winmm.dll")
+	procWaveOutOpen       = winmm.NewProc("waveOutOpen")
+	procWaveOutClose      = winmm.NewProc("waveOutClose")
+	procWaveOutPrep       = winmm.NewProc("waveOutPrepareHeader")
+	procWaveOutWrite      = winmm.NewProc("waveOutWrite")
+	procWaveOutReset      = winmm.NewProc("waveOutReset")
+	procWaveOutUnprep     = winmm.NewProc("waveOutUnprepareHeader")
+	procWaveOutGetPos     = winmm.NewProc("waveOutGetPosition")
 )
 
 const (
@@ -27,7 +28,17 @@ const (
 	whdrPrepared   = 2
 	outBuffers     = 3
 	outBlockFrames = 1024
+	// timeSamples is the MMTIME flag asking waveOutGetPosition to answer in
+	// sample frames rather than milliseconds.
+	timeSamples = 0x0004
 )
+
+// mmtime is the MMTIME union's two-word head: a type tag plus the value the tag
+// selects. Only the sample count is read here.
+type mmtime struct {
+	Type   uint32
+	Sample uint32
+}
 
 type waveFormatEx struct {
 	FormatTag      uint16
@@ -61,6 +72,9 @@ type winBackend struct {
 	stop    atomic.Bool
 	wg      sync.WaitGroup
 	sr      int
+	// written counts the frames handed to the device; the difference against the
+	// device's own position is the queue it is still holding.
+	written atomic.Int64
 }
 
 // NewBackend returns the platform's output device.
@@ -170,6 +184,27 @@ func (b *winBackend) fill(i int) {
 		buf[j*2+1] = byte(v >> 8)
 	}
 	b.hdrs[i].BufferLength = uint32(len(buf))
+	b.written.Add(outBlockFrames)
+}
+
+// OutputLatencyFrames is how many frames the device has queued but not played.
+// It is the hardware half of the round trip; the input half is the driver's,
+// and Windows does not report it.
+func (b *winBackend) OutputLatencyFrames() int {
+	if b.hwo == 0 {
+		return 0
+	}
+	var pos mmtime
+	pos.Type = timeSamples
+	r, _, _ := procWaveOutGetPos.Call(b.hwo, uintptr(unsafe.Pointer(&pos)), unsafe.Sizeof(pos))
+	if r != 0 || pos.Type != timeSamples {
+		return 0
+	}
+	queued := b.written.Load() - int64(pos.Sample)
+	if queued < 0 || queued > int64(outBlockFrames*outBuffers) {
+		return 0
+	}
+	return int(queued)
 }
 
 func (b *winBackend) Stop() {

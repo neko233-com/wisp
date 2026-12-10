@@ -235,6 +235,14 @@ func (s *Session) exec(name string, args map[string]any) (string, error) {
 			id := int(toFloat(args["midi"]))
 			o.MIDI = &id
 		}
+		if _, has := args["from"]; has {
+			v := toFloat(args["from"])
+			o.From = &v
+		}
+		if _, has := args["to"]; has {
+			v := toFloat(args["to"])
+			o.To = &v
+		}
 		return s.RecordStartOpts(o)
 	case "record.stop":
 		return s.RecordStop()
@@ -367,6 +375,8 @@ func (s *Session) stateJSON() string {
 			Peak    float32        `json:"peak"`
 			CountIn int            `json:"countInLeft"`
 			CountInTotal int       `json:"countInTotal"`
+			OutputLatencyMs int     `json:"outputLatencyMs"`
+			PunchToLoop bool        `json:"punchToLoop"`
 		} `json:"input"`
 		Tracks  []track  `json:"tracks"`
 	}{Project: s.proj.Name, Path: s.path, BPM: s.proj.BPM, Beat: s.engine.Beat(),
@@ -376,6 +386,8 @@ func (s *Session) stateJSON() string {
 	out.Input.Monitor = s.engine.Monitoring()
 	out.Input.Peak = s.engine.MonitorLevel()
 	out.Input.CountIn, out.Input.CountInTotal = s.CountIn()
+	out.Input.OutputLatencyMs = int(s.OutputLatency().Milliseconds())
+	out.Input.PunchToLoop = s.PunchToLoop()
 	for _, t := range s.proj.Tracks {
 		out.Tracks = append(out.Tracks, track{ID: t.ID, Name: t.Name, Kind: string(t.Kind),
 			Vol: t.Volume, Pan: t.Pan, Mute: t.Mute, Solo: t.Solo, Clips: len(t.Clips), FX: len(t.FX)})

@@ -1,0 +1,40 @@
+{
+  "items": [
+    {
+      "id": "ev-001",
+      "type": "log",
+      "path": "evidence/001.log",
+      "original_name": "checks.log",
+      "sha256": "a7bd74603706bd8155c204097170b01c8ade3c81bf471b024d8c51ed67ac1170",
+      "description": "pwsh tools/checks.ps1: build, cgo=0, vet, go test (punch, loop passes, one undo, armed options, output latency), mygo vet clean",
+      "added_at": "2026-12-10T13:24:29.8618496Z"
+    },
+    {
+      "id": "ev-002",
+      "type": "screenshot",
+      "path": "evidence/002.png",
+      "original_name": "preview-input.png",
+      "sha256": "19cd6b40305d63d3dda99a0193e61bf76e0a3218e0571b12f66926cbcf521da5",
+      "description": "inspector: device, COUNT-IN, LATENCY, Monitor, Punch to loop, measured out latency slot",
+      "added_at": "2026-12-10T13:24:30.0954438Z"
+    },
+    {
+      "id": "ev-003",
+      "type": "log",
+      "path": "evidence/003.log",
+      "original_name": "proof.log",
+      "sha256": "da842271a895debf3b81bbaf16f899a5abd8f5ec6efa0a5a71fce5be2ba2fb94",
+      "description": "real binary: punch range ending before the take is refused with a named error and nothing lands; state now carries outputLatencyMs and punchToLoop",
+      "added_at": "2026-12-10T13:24:30.2649934Z"
+    },
+    {
+      "id": "ev-004",
+      "type": "audio",
+      "path": "evidence/004.wav",
+      "original_name": "punch-take.wav",
+      "sha256": "55802d0810c45e32ed98b24741b9220d9b113f1d0ae1422287fe53a7d720a3fc",
+      "description": "2 s capture, 0.55 MB, from the selected endpoint after the punch/loop changes",
+      "added_at": "2026-12-10T13:24:30.523866Z"
+    }
+  ]
+}

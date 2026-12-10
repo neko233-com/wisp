@@ -31,6 +31,16 @@ type recording struct {
 	// latencyBeats shifts the landed clip earlier by the interface's input
 	// delay, so the performance sits where it was played.
 	latencyBeats float64
+	// keep caps the frames this pass accepts (punch out); zero means unbounded.
+	keep int64
+	// roundStart is the beat the pass in flight began at; it moves to the loop
+	// start after every wrap.
+	roundStart float64
+	passes     int
+	undoPushed bool
+	punchEnd   float64
+	quit       chan struct{}
+	watchDone  chan struct{}
 	in        audio.Input
 	midi      audio.MIDIInput
 	chunks    []float32
@@ -55,6 +65,9 @@ type RecordOptions struct {
 	CountIn int  // bars; -1 uses the machine setting
 	Audio   *int // capture endpoint override, nil uses the machine setting
 	MIDI    *int // MIDI port override, nil uses the machine setting
+	// From and To punch a beat range into the take; nil means unbounded.
+	From *float64
+	To   *float64
 }
 
 // RecordStart arms capture on the armed track using the machine's count-in
@@ -103,17 +116,36 @@ func (s *Session) RecordStartOpts(o RecordOptions) (string, error) {
 	if o.MIDI != nil {
 		midiID = *o.MIDI
 	}
-	rec := &recording{track: t.ID, kind: t.Kind, open: map[int]float64{}, done: make(chan struct{})}
+	rec := &recording{track: t.ID, kind: t.Kind, open: map[int]float64{},
+		done: make(chan struct{}), quit: make(chan struct{}), watchDone: make(chan struct{})}
 	startBeat := s.engine.Beat()
 	rec.startBeat = startBeat
+	rec.roundStart = startBeat
 	rec.countInBeats = float64(countIn) * float64(s.timeSigNum())
+	spb := float64(s.proj.SampleRate) * 60 / math.Max(s.proj.BPM, 1)
+	// Punch: the kept window is [from, to]. Frames before it are dropped on
+	// arrival, frames after it are refused, so the file never holds a trim. It is
+	// validated before the transport moves, so a bad range leaves it where it was.
+	if o.From != nil {
+		from := math.Max(*o.From, startBeat)
+		rec.roundStart = from
+		rec.skip += int64(math.Round((from - startBeat) * spb))
+	}
+	if o.To != nil {
+		to := *o.To
+		if to <= rec.roundStart {
+			s.Logf("error", "punch range %.3f–%.3f does not overlap the take at %.3f", rec.roundStart, to, startBeat)
+			return "", fmt.Errorf("wisp: punch range ends before the take starts (%.3f ≤ %.3f)", to, rec.roundStart)
+		}
+		rec.punchEnd = to
+		rec.keep = int64(math.Round((to - rec.roundStart) * spb))
+	}
 	// The count-in rolls the transport back before the take; both track kinds
 	// start from the same place, so the click grid is the same for a mic and a
 	// keyboard.
 	if countIn > 0 {
 		from := math.Max(0, startBeat-rec.countInBeats)
-		spb := float64(s.proj.SampleRate) * 60 / math.Max(s.proj.BPM, 1)
-		rec.skip = int64(math.Round((startBeat - from) * spb))
+		rec.skip += int64(math.Round((startBeat - from) * spb))
 		s.engine.Seek(from)
 	}
 	// Only capture has a buffer between the room and the file: a MIDI port is
@@ -128,6 +160,7 @@ func (s *Session) RecordStartOpts(o RecordOptions) (string, error) {
 		rec.in = in
 		s.engine.Monitor(dev.Monitor)
 		go s.pumpInput(rec)
+		go s.watchLoop(rec)
 	} else {
 		rec.clip = s.clipAt(t, startBeat)
 		if in, err := s.midiDevice(s.resolveMIDIID(midiID), func(ev audio.MIDIEvent) { s.midiEvent(rec, ev) }); err == nil {
@@ -154,6 +187,37 @@ func (s *Session) timeSigNum() int {
 		return s.proj.TimeSigNum
 	}
 	return 4
+}
+
+// ArmedRecordOptions is what the window's record button sends: the machine's
+// count-in, and a punch to the loop range when that switch is on. It lives in the
+// session so the window, the bridge and `wisp exec` share one definition of
+// "record what the transport is set to".
+func (s *Session) ArmedRecordOptions() RecordOptions {
+	o := RecordOptions{CountIn: -1}
+	s.recMu.Lock()
+	punch := s.punchToLoop
+	s.recMu.Unlock()
+	if !punch || !s.proj.Loop.Enabled {
+		return o
+	}
+	from, to := s.proj.Loop.Start, s.proj.Loop.End
+	o.From, o.To = &from, &to
+	return o
+}
+
+// SetPunchToLoop makes the record button punch to the loop range.
+func (s *Session) SetPunchToLoop(on bool) {
+	s.recMu.Lock()
+	s.punchToLoop = on
+	s.recMu.Unlock()
+}
+
+// PunchToLoop reports whether the record button punches to the loop range.
+func (s *Session) PunchToLoop() bool {
+	s.recMu.Lock()
+	defer s.recMu.Unlock()
+	return s.punchToLoop
 }
 
 // CountIn reports how many beats of count-in remain and how many the count-in
@@ -220,6 +284,17 @@ func (s *Session) pumpInput(rec *recording) {
 			block = block[rec.skip*2:]
 			rec.skip = 0
 		}
+		// A punch-out is a hard stop on the file, not a trim afterwards.
+		if rec.keep > 0 {
+			room := rec.keep - int64(len(rec.chunks)/2)
+			if room <= 0 {
+				rec.mu.Unlock()
+				continue
+			}
+			if int64(len(block)/2) > room {
+				block = block[:room*2]
+			}
+		}
 		rec.chunks = append(rec.chunks, block...)
 		rec.mu.Unlock()
 	}
@@ -270,6 +345,10 @@ func (s *Session) RecordStop() (string, error) {
 	s.saveDevices()
 	stopBeat := math.Max(s.engine.Beat(), rec.startBeat)
 	if rec.kind == model.TrackAudio {
+		// Stop the loop watcher before the take closes, so a wrap cannot land a
+		// pass while the last one is being written.
+		close(rec.quit)
+		<-rec.watchDone
 		return s.stopAudioTake(rec, stopBeat)
 	}
 	return s.stopMIDITake(rec, stopBeat)
@@ -282,36 +361,133 @@ func (s *Session) stopAudioTake(rec *recording, stopBeat float64) (string, error
 	<-rec.done
 	rec.mu.Lock()
 	data := rec.chunks
+	rec.chunks = nil
+	start := rec.roundStart
+	pushed := rec.undoPushed
+	passes := rec.passes
 	rec.mu.Unlock()
 	if len(data) == 0 {
+		if passes > 0 {
+			return fmt.Sprintf("kept %d passes", passes), nil
+		}
 		return "", errors.New("wisp: the take is empty — check the input device")
 	}
-	dir := s.recordingsDir()
-	path := filepath.Join(dir, "take-"+time.Now().Format("20060102-150405")+".wav")
-	if err := audio.WriteWAV(path, data, s.proj.SampleRate); err != nil {
+	clip, err := s.landAudio(rec, data, start, !pushed)
+	if err != nil {
 		return "", err
 	}
+	out := fmt.Sprintf("took %.2f beats → %s", clip.Length, clip.Audio.Path)
+	if passes > 0 {
+		out = fmt.Sprintf("kept %d passes → %s", passes+1, clip.Audio.Path)
+	}
+	return out, nil
+}
+
+// landAudio writes one pass to recordings/ and appends it as a clip at start.
+// undo pushes the single entry the whole intent is covered by; a loop
+// performance lands many passes under one.
+func (s *Session) landAudio(rec *recording, data []float32, start float64, undo bool) (*model.Clip, error) {
 	t := s.proj.Track(rec.track)
 	if t == nil {
-		return "", errors.New("wisp: the armed track disappeared")
+		return nil, errors.New("wisp: the armed track disappeared")
+	}
+	dir := s.recordingsDir()
+	path := filepath.Join(dir, s.takeName())
+	if err := audio.WriteWAV(path, data, s.proj.SampleRate); err != nil {
+		return nil, err
 	}
 	frames := int64(len(data) / 2)
 	length := float64(frames) / float64(s.proj.SampleRate) * s.proj.BPM / 60
 	if length <= 0 {
-		length = math.Max(stopBeat-rec.startBeat, 0.25)
+		length = 0.25
 	}
 	ref := &model.AudioRef{Path: path, Name: filepath.Base(path), SampleRate: s.proj.SampleRate, Channels: 2, Frames: frames}
-	land := math.Max(0, rec.startBeat-rec.latencyBeats)
-	clip := &model.Clip{ID: model.NewID("clp"), Name: "Take", Kind: model.ClipAudio,
+	land := math.Max(0, start-rec.latencyBeats)
+	if undo {
+		s.PushUndo()
+		rec.mu.Lock()
+		rec.undoPushed = true
+		rec.mu.Unlock()
+	}
+	clip := &model.Clip{ID: model.NewID("clp"), Name: s.takeLabel(rec), Kind: model.ClipAudio,
 		Start: land, Length: length, Gain: 1, Stretch: 1, Audio: ref}
-	s.PushUndo()
 	t.Clips = append(t.Clips, clip)
 	s.SelTrack = t.ID
 	s.SelClip = clip.ID
 	s.Touch()
-	s.Logf("agent", "Recorded %s (%.2fs) to %s at beat %.3f (latency %.0f ms compensated)", t.Name, float64(frames)/float64(s.proj.SampleRate), filepath.Base(path), land, (rec.startBeat-land)*60/s.proj.BPM*1000)
+	s.Logf("agent", "Recorded %s (%.2fs) to %s at beat %.3f (latency %.0f ms compensated)", t.Name, float64(frames)/float64(s.proj.SampleRate), filepath.Base(path), land, (start-land)*60/s.proj.BPM*1000)
 	s.SetNotice(fmt.Sprintf("Take %.1fs on %s", float64(frames)/float64(s.proj.SampleRate), t.Name))
-	return fmt.Sprintf("took %.2f beats → %s", length, path), nil
+	return clip, nil
+}
+
+// takeName is the file name for one pass. A counter keeps the passes of a loop
+// performance apart even when they land in the same second.
+func (s *Session) takeName() string {
+	now := time.Now().Format("20060102-150405")
+	s.recMu.Lock()
+	s.takeSeq++
+	seq := s.takeSeq
+	s.recMu.Unlock()
+	return fmt.Sprintf("take-%s-%02d.wav", now, seq%100)
+}
+
+func (s *Session) takeLabel(rec *recording) string {
+	if rec.passes == 0 {
+		return "Take"
+	}
+	return fmt.Sprintf("Take %d", rec.passes+1)
+}
+
+// rotateTake closes the pass in flight into its own clip and starts the next one
+// at the loop start. Called from the loop watcher; the take keeps recording.
+func (s *Session) rotateTake(rec *recording) {
+	rec.mu.Lock()
+	data := rec.chunks
+	rec.chunks = nil
+	start := rec.roundStart
+	rec.roundStart = s.proj.Loop.Start
+	// The first pass pushes the undo entry the whole performance shares; later
+	// passes join it, so one undo removes every clip of the take.
+	first := !rec.undoPushed
+	rec.mu.Unlock()
+	if len(data) == 0 {
+		return
+	}
+	if _, err := s.landAudio(rec, data, start, first); err != nil {
+		s.Logf("error", "pass %d: %v", rec.passes+1, err)
+		return
+	}
+	rec.mu.Lock()
+	rec.passes++
+	rec.mu.Unlock()
+}
+
+// watchLoop closes a pass on every loop wrap so a repeated take is one clip per
+// pass. It polls the playhead: the engine renders on the audio thread and must
+// not call back into the session from there.
+func (s *Session) watchLoop(rec *recording) {
+	defer close(rec.watchDone)
+	last := s.engine.Beat()
+	tick := time.NewTicker(10 * time.Millisecond)
+	defer tick.Stop()
+	for {
+		select {
+		case <-rec.quit:
+			return
+		case <-tick.C:
+			if !s.proj.Loop.Enabled || rec.punchEnd > 0 {
+				last = s.engine.Beat()
+				continue
+			}
+			beat := s.engine.Beat()
+			// A wrap shows up as the playhead jumping back; a small step back is
+			// a user seek and must not cut a pass.
+			if beat < last-0.5 {
+				s.rotateTake(rec)
+			}
+			last = beat
+		}
+	}
 }
 
 func (s *Session) stopMIDITake(rec *recording, stopBeat float64) (string, error) {

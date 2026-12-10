@@ -57,6 +57,12 @@ type Session struct {
 	// devPath is where dev is written; a test points it at a temp dir so it
 	// never edits the machine's real choice.
 	devPath string
+	// takeSeq numbers the files of one session, so the passes of a loop
+	// performance never collide on a name.
+	takeSeq int
+	// punchToLoop is the window's record switch: while on, the record button
+	// punches to the loop range instead of recording open-ended.
+	punchToLoop bool
 
 	// Device hooks. nil means "ask the platform". Tests and a future settings
 	// panel replace them instead of reaching for a global.

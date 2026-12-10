@@ -21,6 +21,9 @@ have different hardware. A remembered id that no longer exists MUST fall back to
 the default device with a log line instead of failing the take. The list output
 SHALL mark which endpoint is selected, and SHALL print the latency offset.
 
+The engine SHALL report the output queue the device is still holding, when the
+platform can, so the latency number a user types has something real next to it.
+
 #### Scenario: No microphone present
 
 - **WHEN** `record.start` runs on a machine with zero capture devices
@@ -55,6 +58,17 @@ carries no capture buffer — and it MUST NOT change the take's length.
 A single take MAY override the remembered device; the override is for that take
 and MUST NOT be written back to the machine settings.
 
+**Punch** SHALL be a beat range on the take: `from` and `to` bound what is kept,
+the clip starts at `from`, and captured audio outside the range is discarded
+rather than trimmed after the fact. A punch range that does not overlap the take
+MUST fail with a named error instead of landing an empty clip.
+
+**Loop recording** SHALL keep every pass. With the loop enabled, each wrap of the
+transport closes the current pass into its own clip and file and opens a new one
+starting at the loop start, so a repeated take yields one clip per pass instead of
+one long performance stitched across the loop. A take that never wraps SHALL
+still be exactly one clip.
+
 #### Scenario: Record four beats
 
 - **WHEN** the transport is at beat 8 and `record.start` runs for one bar of
@@ -81,6 +95,18 @@ and MUST NOT be written back to the machine settings.
 - **WHEN** `record.start` passes `device` while devices.json names a different id
 - **THEN** the take opens the passed device
 - **AND** devices.json still names the remembered one
+
+#### Scenario: Punch in at 8.5 and out at 9.5
+
+- **WHEN** the transport is at 8 and `record.start` passes `from=8.5 to=9.5`
+- **THEN** the clip starts at 8.5 and is about one beat long
+- **AND** the wav holds only the frames inside the range
+
+#### Scenario: Two passes of a loop
+
+- **WHEN** the loop is 4–8 and a take wraps once while recording
+- **THEN** two clips exist, at beat 8 and at the loop start 4
+- **AND** each is backed by its own wav
 
 ### Requirement: MIDI input reaches the instrument and the clip
 

@@ -185,7 +185,7 @@ func (a *App) toggleRecord() {
 		}
 		return
 	}
-	if _, err := a.S.RecordStart(); err != nil {
+	if _, err := a.S.RecordStartOpts(a.S.ArmedRecordOptions()); err != nil {
 		a.S.SetNotice(err.Error())
 	}
 }

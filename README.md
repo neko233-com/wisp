@@ -55,6 +55,12 @@ is platform neutral — nothing here is macOS-only chrome.
 - **Latency compensation** — a 20 ms interface puts the take 20 ms before the
   playhead, where it was played, without changing its length. `record.start
   --arg device=N` overrides the endpoint for one take and does not write back.
+  The inspector also shows the queue the output device still holds
+  (`waveOutGetPosition`), so the typed number has a measured floor.
+- **Punch and loop record** — `record.start --arg from=8.5 --arg to=9.5` keeps
+  only that window and starts the clip at `from`; the inspector's *Punch to loop*
+  switch does the same with the loop range. With the loop on and no punch, every
+  wrap lands its own clip and wav, and one undo removes the whole performance.
 - **Time and pitch** — `clip.stretch 2` doubles a clip's duration at the same
   pitch, `clip.pitch +12` moves it an octave without changing its length. Pure Go
   WSOLA, computed offline and cached per clip, never on the audio thread.
@@ -128,6 +134,7 @@ wisp record take.wav --seconds 5          # straight capture, no project
 wisp exec song.wisp record.start          # arm a track, then record into it
 wisp exec song.wisp record.start --arg countin=1   # one bar of click first
 wisp exec song.wisp record.start --arg device=1    # this take, another interface
+wisp exec song.wisp record.start --arg from=8.5 --arg to=9.5   # punch
 wisp exec song.wisp input.use --arg audio=1 --arg monitor=true --arg latency=20
 wisp exec song.wisp midi.feed --arg note=C4 --arg vel=0.9
 wisp exec song.wisp clip.stretch --arg track=trk-1 --arg clip=clp-1 --arg ratio=2
@@ -177,7 +184,7 @@ automation.set <track> <param> <beat> <value>   automation.clear <track> <param>
 timesig.set <num> <den>                master.gain <value>
 track.duplicate <track>                track.move <track> <index>
 clip.stretch <track> <clip> <ratio>    clip.pitch <track> <clip> <semitones>
-record.start [countin,device] | record.stop   metronome <on> [level]
+record.start [countin,device,from,to] | record.stop   metronome <on> [level]
 midi.feed <note|key> [--vel] [--off]   input.list | input.use [audio,midi,latency]
 monitor <on>                           input.level
 render <project> -o out.mp3            # mp3 needs ffmpeg; WISP_FFMPEG names it

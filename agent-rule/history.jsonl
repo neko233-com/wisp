@@ -145,3 +145,18 @@
 {"id":"0404c8b7c0c5f66eb5187b2c4d146e6d","time":"2026-12-10T13:10:13.9065546Z","action":"completed-task","change":"2026-12-10-take-latency","agent":"agent","details":"2.2"}
 {"id":"f68d41dd83e1cd0baddd20d4a17fe9df","time":"2026-12-10T13:10:13.9758874Z","action":"completed-task","change":"2026-12-10-take-latency","agent":"agent","details":"3.1"}
 {"id":"5b2defcfc8b9ca7026d2d6e4dfa15bfe","time":"2026-12-10T13:10:14.1984327Z","action":"archived","change":"2026-12-10-take-latency","agent":"agent","details":"2026-12-10-take-latency"}
+{"id":"0dfbe64eecc9819848921db5922b789c","time":"2026-12-10T13:18:07.0500885Z","action":"proposed","change":"2026-12-10-punch-loop","details":"input"}
+{"id":"506dcbd4853b720a296923776c2ef11e","time":"2026-12-10T13:24:29.9686883Z","action":"evidence","change":"2026-12-10-punch-loop","details":"ev-001 log"}
+{"id":"3824cedd38e1a0210dd60c665b3d2b28","time":"2026-12-10T13:24:30.1432498Z","action":"evidence","change":"2026-12-10-punch-loop","details":"ev-002 screenshot"}
+{"id":"82bc33ff119e62f52977d5649236735f","time":"2026-12-10T13:24:30.3772513Z","action":"evidence","change":"2026-12-10-punch-loop","details":"ev-003 log"}
+{"id":"8f0258d73e51a1be4a808b73f7f8b9eb","time":"2026-12-10T13:24:30.5912986Z","action":"evidence","change":"2026-12-10-punch-loop","details":"ev-004 audio"}
+{"id":"9acdc308e8ca16ef6b3f64d744ffba34","time":"2026-12-10T13:24:36.6283058Z","action":"completed-task","change":"2026-12-10-punch-loop","agent":"agent","details":"1.1"}
+{"id":"7501e09ca15babc0cb597bd0900cb4a4","time":"2026-12-10T13:24:36.801941Z","action":"completed-task","change":"2026-12-10-punch-loop","agent":"agent","details":"1.2"}
+{"id":"d6188edb67780d999a0875cb37db81a3","time":"2026-12-10T13:24:36.9598712Z","action":"completed-task","change":"2026-12-10-punch-loop","agent":"agent","details":"1.3"}
+{"id":"0c4cf34c76410dec8c901484921105d0","time":"2026-12-10T13:24:37.039947Z","action":"completed-task","change":"2026-12-10-punch-loop","agent":"agent","details":"1.4"}
+{"id":"a521bbe656288c5718b544697b4c341e","time":"2026-12-10T13:24:37.1193225Z","action":"completed-task","change":"2026-12-10-punch-loop","agent":"agent","details":"2.1"}
+{"id":"54b5dfc350e16ae194e39e0a3bb38c21","time":"2026-12-10T13:24:37.2541925Z","action":"completed-task","change":"2026-12-10-punch-loop","agent":"agent","details":"2.2"}
+{"id":"a63f1275a416dcd0ca4de523919612ab","time":"2026-12-10T13:24:37.3705721Z","action":"completed-task","change":"2026-12-10-punch-loop","agent":"agent","details":"3.1"}
+{"id":"0dcb6befa3e3a09f76a2437c48e0b764","time":"2026-12-10T13:24:37.4692796Z","action":"completed-task","change":"2026-12-10-punch-loop","agent":"agent","details":"3.2"}
+{"id":"edea1d9b3d9fab369c98d0642f7ecbb6","time":"2026-12-10T13:24:37.5598466Z","action":"completed-task","change":"2026-12-10-punch-loop","agent":"agent","details":"4.1"}
+{"id":"c50601f95a2a092a4d2975cec387b9a8","time":"2026-12-10T13:24:37.7169232Z","action":"archived","change":"2026-12-10-punch-loop","agent":"agent","details":"2026-12-10-punch-loop"}

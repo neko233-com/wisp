@@ -70,7 +70,8 @@ editing (all take --save to write the project back):
   track.duplicate <track>                 track.move <track> <index>
   track.flag <track> <mute|solo|arm> <on|off>   track.mix <track> [--volume --pan]
   clip.stretch <track> <clip> <ratio>     clip.pitch <track> <clip> <semitones>
-  record.start [--arg countin=1] [--arg device=N]   record.stop
+  record.start [--arg countin=1] [--arg device=N] [--arg from=8 --arg to=16]
+  record.stop
   metronome [--arg on=true] [--arg level=0.6]
   midi.feed <note|key> [--vel] [--off]    (records while record.start is open)
   input.list                              input.use [--arg audio=0 --arg midi=1 --arg latency=20]

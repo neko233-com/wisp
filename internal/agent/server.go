@@ -154,9 +154,18 @@ func (s *Server) openapi(w http.ResponseWriter, r *http.Request) {
 		"x-commands": []string{
 			"state", "transport.play", "transport.pause", "transport.stop", "transport.seek",
 			"bpm.set", "loop.set", "track.add", "track.remove", "track.set",
-			"clip.add", "clip.delete", "note.add", "fx.add", "fx.remove",
+			"track.duplicate", "track.move", "track.flag", "track.mix",
+			"clip.add", "clip.delete", "clip.split", "clip.duplicate", "clip.move",
+			"clip.resize", "clip.set", "clip.bounce", "clip.stretch", "clip.pitch",
+			"note.add", "note.list", "note.set", "note.delete",
+			"fx.add", "fx.remove", "fx.param", "fx.mix", "fx.bypass",
+			"send.add", "send.set", "send.remove", "instrument.set",
+			"automation.set", "automation.remove", "automation.clear",
+			"timesig.set", "master.gain",
+			"record.start", "record.stop", "metronome", "midi.feed", "input.list",
 			"demo.list", "demo.load", "project.new", "project.save", "project.open",
-			"project.render", "project.import", "plugin.list", "plugin.scan", "undo", "redo",
+			"project.render", "project.import", "plugin.list", "plugin.scan",
+			"library.list", "library.import", "undo", "redo",
 		},
 	})
 }

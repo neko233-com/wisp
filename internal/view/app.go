@@ -152,6 +152,35 @@ func (a *App) shortcuts(c *ui.Context) {
 	})
 	c.OnWindowShortcut(0, ui.KeyEscape, func() { a.CmdFocus = false })
 	c.OnWindowShortcut(0, ui.KeyTab, func() { a.Tab = (a.Tab + 1) % 4 })
+	// R records, M clicks. Both are transport-level, so they work on any tab.
+	c.OnWindowShortcut(0, ui.KeyR, func() {
+		if a.CmdFocus {
+			return
+		}
+		a.toggleRecord()
+	})
+	c.OnWindowShortcut(0, ui.KeyM, func() {
+		if a.CmdFocus {
+			return
+		}
+		a.S.SetMetronome(!a.S.Project().Metronome.Enabled, 0)
+	})
+}
+
+// toggleRecord starts or closes a take on the armed track.
+func (a *App) toggleRecord() {
+	if a.S.Recording() {
+		if _, err := a.S.RecordStop(); err != nil {
+			a.S.SetNotice(err.Error())
+		}
+		if a.S.Engine().Playing() {
+			a.S.Pause()
+		}
+		return
+	}
+	if _, err := a.S.RecordStart(); err != nil {
+		a.S.SetNotice(err.Error())
+	}
 }
 
 // splitSelection cuts the selected clip at the playhead. A cut at either end
@@ -362,6 +391,7 @@ func (a *App) transport(c *ui.Context) {
 			} else {
 				a.circleButton(c, "▶", 42, false, func() { s.Play() })
 			}
+			a.recordButton(c)
 			a.circleButton(c, "●", 26, s.Project().Loop.Enabled, func() {
 				s.Project().Loop.Enabled = !s.Project().Loop.Enabled
 				s.Touch()
@@ -369,7 +399,7 @@ func (a *App) transport(c *ui.Context) {
 		})
 
 		// LCD.
-		lcd := ui.Box(c).Width(238).Height(50).Radius(6).Shrink(0)
+		lcd := ui.Box(c).Width(220).Height(50).Radius(6).Shrink(0)
 		lcd.Draw(func(p *ui.Painter, r ui.Rect) {
 			p.Fill(r, colLCD, 6)
 			p.Stroke(r, colLine2, 6, 1)
@@ -378,10 +408,15 @@ func (a *App) transport(c *ui.Context) {
 			p.Text(r.X+14, r.Y+32, fmt.Sprintf("%02d:%05.2f", int(secs)/60, math.Mod(secs, 60)), 11, colFaint)
 			p.Text(r.X+r.W-70, r.Y+32, fmt.Sprintf("%d/%d", num, s.Project().TimeSigDen), 11, colFaint)
 			p.Text(r.X+r.W-70, r.Y+6, "BAR BEAT TICK", 7, withAlpha(colLCDText, 0.45))
+			if s.Recording() {
+				p.AnimationFrameRate(2)
+				p.Fill(ui.Rect{X: r.X + r.W - 46, Y: r.Y + 30, W: 6, H: 6}, colDanger, 3)
+				p.Text(r.X+r.W-36, r.Y+27, "REC", 10, colDanger)
+			}
 		})
 
 		// Tempo.
-		ui.Column(c).Gap(3).Width(126).Shrink(0).Children(func() {
+		ui.Column(c).Gap(3).Width(112).Shrink(0).Children(func() {
 			ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
 				a.roundButton(c, "−", func() { s.SetBPM(s.Project().BPM - 1) })
 				ui.Textf(c, "%.1f", s.Project().BPM).FontSize(18).Bold()
@@ -395,9 +430,8 @@ func (a *App) transport(c *ui.Context) {
 		a.masterMeter(c)
 
 		ui.Box(c).Height(30).Width(1).Background(colLine)
-		a.pillButton(c, "LOOP", s.Project().Loop.Enabled, func() {
-			s.Project().Loop.Enabled = !s.Project().Loop.Enabled
-			s.Touch()
+		a.pillButton(c, "METRO", s.Project().Metronome.Enabled, func() {
+			s.SetMetronome(!s.Project().Metronome.Enabled, 0)
 		})
 		a.pillButton(c, "RENDER", false, func() {
 			path := filepath.Join(exportDir(), strings.ReplaceAll(s.Project().Name, " ", "_")+".wav")
@@ -430,6 +464,31 @@ func (a *App) circleButton(c *ui.Context, glyph string, size float32, active boo
 	}).Cursor(ui.CursorPointer)
 	el.OnClick(fn)
 }
+// recordButton is the arm-and-go control. It is red whether it is idle or
+// armed, because "where is record" should never be a question.
+func (a *App) recordButton(c *ui.Context) {
+	rec := a.S.Recording()
+	el := ui.Box(c).Width(30).Height(30).Radius(15)
+	hover := el.Hovered()
+	el.Draw(func(p *ui.Painter, r ui.Rect) {
+		bg := colPanel3
+		fg := colDanger
+		switch {
+		case rec:
+			bg = colDanger
+			fg = ui.Hex("#ffffff")
+		case hover:
+			bg = colLine2
+		}
+		p.Fill(r, bg, 15)
+		p.Stroke(r, withAlpha(ui.Hex("#000000"), 0.35), 15, 1)
+		fs := float32(13)
+		w := textWidth("●", fs)
+		p.Text(r.X+(r.W-w)/2, r.Y+(r.H-fs)/2-1, "●", fs, fg)
+	}).Cursor(ui.CursorPointer)
+	el.OnClick(func() { a.toggleRecord() })
+}
+
 func (a *App) transportButtons(c *ui.Context) {
 	s := a.S
 	e := s.Engine()

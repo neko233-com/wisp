@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/neko233-com/wisp/internal/audio"
 	"github.com/neko233-com/wisp/internal/demo"
 	"github.com/neko233-com/wisp/internal/formats"
 	"github.com/neko233-com/wisp/internal/library"
@@ -38,6 +39,8 @@ usage:
   wisp import <audio.wav> <project.wisp> [--track <name>]
   wisp convert <input> <output.wisp|output.wav|output.mid|output.rpp>
   wisp plugins [--dir <folder>] [--json]
+  wisp input list [--json]
+  wisp record <out.wav> [--seconds 5] [--device 0]
   wisp library list|index|search <q>|get <id>|--all|rm <id>|path
 
 formats: .wisp (native), .rpp (Reaper), .mid/.midi (SMF), .als (Ableton),
@@ -66,6 +69,15 @@ editing (all take --save to write the project back):
   timesig.set <num> <den>                 master.gain <value>
   track.duplicate <track>                 track.move <track> <index>
   track.flag <track> <mute|solo|arm> <on|off>   track.mix <track> [--volume --pan]
+  clip.stretch <track> <clip> <ratio>     clip.pitch <track> <clip> <semitones>
+  record.start                            record.stop
+  metronome [--arg on=true] [--arg level=0.6]
+  midi.feed <note|key> [--vel] [--off]    (records while record.start is open)
+
+input devices: a machine without a capture device or MIDI port still builds and
+runs; the commands above fail with a named error instead of hanging.
+  wisp input list [--json]                # capture devices and MIDI ports
+  wisp record take.wav --seconds 5         # straight capture, no project needed
 
 the sample library is separate from the binary: it lives in a public GitHub
 repo and is downloaded on demand, never bundled.
@@ -109,6 +121,10 @@ func RunIO(args []string, out, errw io.Writer) int {
 		return cmdConvert(rest, out, errw)
 	case "plugins":
 		return cmdPlugins(rest, out, errw)
+	case "input", "devices":
+		return cmdInput(rest, out, errw)
+	case "record", "take":
+		return cmdRecord(rest, out, errw)
 	case "library", "lib":
 		return cmdLibrary(rest, out, errw)
 	default:
@@ -507,8 +523,122 @@ func cmdConvert(args []string, out, errw io.Writer) int {
 	return 0
 }
 
-func cmdPlugins(args []string, out, errw io.Writer) int {
-	dir := ""
+// cmdInput lists what a machine can capture from. An empty list is a valid
+// answer, not an error: it is how an agent learns the machine is headless.
+func cmdInput(args []string, out, errw io.Writer) int {
+	sub := "list"
+	if len(args) > 0 {
+		sub = args[0]
+		args = args[1:]
+	}
+	switch sub {
+	case "list", "ls":
+		caps := audio.ListInputs()
+		midi := audio.ListMIDIInputs()
+		if hasFlag(args, "--json") {
+			blob, _ := json.MarshalIndent(map[string]any{"capture": caps, "midi": midi}, "", "  ")
+			fmt.Fprintln(out, string(blob))
+			return 0
+		}
+		fmt.Fprintln(out, "capture:")
+		if len(caps) == 0 {
+			fmt.Fprintln(out, "  (none — record.start will fail with ErrNoInputDevice)")
+		}
+		for _, d := range caps {
+			def := ""
+			if d.Default {
+				def = "  [default]"
+			}
+			fmt.Fprintf(out, "  %-3d %-40s %d ch%s\n", d.ID, d.Name, d.Channels, def)
+		}
+		fmt.Fprintln(out, "midi in:")
+		if len(midi) == 0 {
+			fmt.Fprintln(out, "  (none — use midi.feed, or connect a controller)")
+		}
+		for _, d := range midi {
+			def := ""
+			if d.Default {
+				def = "  [default]"
+			}
+			fmt.Fprintf(out, "  %-3d %-40s%s\n", d.ID, d.Name, def)
+		}
+		return 0
+	default:
+		fmt.Fprintf(errw, "wisp input: unknown command %q\n", sub)
+		return 2
+	}
+}
+
+// cmdRecord captures straight to a wav without a project. It is the shortest
+// path from a microphone to a file an agent can import: no transport, no
+// document, no window.
+func cmdRecord(args []string, out, errw io.Writer) int {
+	if len(args) == 0 {
+		fmt.Fprintln(errw, "wisp record: output path required")
+		return 2
+	}
+	target := args[0]
+	seconds := 5.0
+	device := -1
+	for i := 1; i < len(args); i++ {
+		switch args[i] {
+		case "--seconds", "-s":
+			if i+1 < len(args) {
+				i++
+				if v, err := strconv.ParseFloat(args[i], 64); err == nil && v > 0 {
+					seconds = v
+				}
+			}
+		case "--device", "-d":
+			if i+1 < len(args) {
+				i++
+				if v, err := strconv.Atoi(args[i]); err == nil {
+					device = v
+				}
+			}
+		}
+	}
+	in, err := audio.OpenInput(device, 48000)
+	if err != nil {
+		fmt.Fprintf(errw, "wisp record: %v\n", err)
+		return 1
+	}
+	defer in.Stop()
+	sr := in.SampleRate()
+	want := int(seconds * float64(sr))
+	data := make([]float32, 0, want*2)
+	for len(data) < want*2 {
+		block, err := in.Read()
+		if err != nil {
+			break
+		}
+		data = append(data, block...)
+	}
+	if len(data) > want*2 {
+		data = data[:want*2]
+	}
+	if len(data) == 0 {
+		fmt.Fprintln(errw, "wisp record: the device returned no samples")
+		return 1
+	}
+	if err := audio.WriteWAV(target, data, sr); err != nil {
+		fmt.Fprintf(errw, "wisp record: %v\n", err)
+		return 1
+	}
+	frames := len(data) / 2
+	got := float64(frames) / float64(sr)
+	if got+0.5 < seconds {
+		fmt.Fprintf(errw, "wisp record: device stopped early at %.2fs of %.2fs\n", got, seconds)
+	}
+	mb := 0.01
+	if info, err := os.Stat(target); err == nil {
+		mb = float64(info.Size()) / (1024 * 1024)
+	}
+	fmt.Fprintf(out, "recorded %s  %.2fs  %.2f MB\n", target, got, mb)
+	return 0
+}
+
+func cmdPlugins(args []string, out, errw io.Writer) int {	dir := ""
 	asJSON := false
 	for i := 0; i < len(args); i++ {
 		switch args[i] {

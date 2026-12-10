@@ -1,0 +1,49 @@
+{
+  "items": [
+    {
+      "id": "ev-001",
+      "type": "log",
+      "path": "evidence/001.log",
+      "original_name": "wisp-checks-0.4.4.log",
+      "sha256": "fd6815539061cf183d64643e33c7581b8c4b25ebc8b81ffd1f084d33a1711806",
+      "description": "checks clean: build, cgo=0, vet, full test suite (dsp stretch, audio metronome/live-note, session record/MIDI), mygo vet.",
+      "added_at": "2026-12-10T06:08:45.4109088Z"
+    },
+    {
+      "id": "ev-002",
+      "type": "screenshot",
+      "path": "evidence/002.png",
+      "original_name": "preview.png",
+      "sha256": "cd7e798e24f65061d8d442168485155cbf367e49bc364af1febff666a646ab66",
+      "description": "transport at 1480: record puck, METRO pill, full RENDER/MP3 row, no overflow.",
+      "added_at": "2026-12-10T06:08:46.0436967Z"
+    },
+    {
+      "id": "ev-003",
+      "type": "audio",
+      "path": "evidence/003.mp3",
+      "original_name": "stretch.mp3",
+      "sha256": "d166056ba677fa5443ebd46cbcab8f5307d098f551fbbdbc796d6f4cb707919f",
+      "description": "pad-air stretched 2x by clip.stretch, rendered by 0.4.4, mp3 through the ffmpeg path.",
+      "added_at": "2026-12-10T06:08:46.6462895Z"
+    },
+    {
+      "id": "ev-004",
+      "type": "log",
+      "path": "evidence/004.log",
+      "original_name": "transform-proof.log",
+      "sha256": "a4f8777289f1a40261bf59f03db3dae68ec6a7bae1dd4de8a8c7a868ecf49426",
+      "description": "windowed RMS: base silent from 4-8 s (-91 dB), stretched audible throughout (-23.6 dB).",
+      "added_at": "2026-12-10T06:08:47.2529381Z"
+    },
+    {
+      "id": "ev-005",
+      "type": "log",
+      "path": "evidence/005.log",
+      "original_name": "wisp-checks-final.log",
+      "sha256": "a7bd74603706bd8155c204097170b01c8ade3c81bf471b024d8c51ed67ac1170",
+      "description": "final gate after the CLI input test and the agent command list: build, cgo=0, vet, all tests, mygo vet.",
+      "added_at": "2026-12-10T06:11:06.5203248Z"
+    }
+  ]
+}

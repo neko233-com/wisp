@@ -64,6 +64,9 @@ func (p *Project) Repair() {
 	if p.MasterGain <= 0 {
 		p.MasterGain = 0.8
 	}
+	if p.Metronome.Level <= 0 {
+		p.Metronome.Level = 0.6
+	}
 	if p.Created.IsZero() {
 		p.Created = time.Now()
 	}
@@ -106,6 +109,21 @@ func (c *Clip) Repair() {
 	}
 	if c.Gain == 0 {
 		c.Gain = 1
+	}
+	if c.Stretch <= 0 {
+		c.Stretch = 1
+	}
+	if c.Stretch > 16 {
+		c.Stretch = 16
+	}
+	if c.Stretch < 0.0625 {
+		c.Stretch = 0.0625
+	}
+	if c.Pitch < -48 {
+		c.Pitch = -48
+	}
+	if c.Pitch > 48 {
+		c.Pitch = 48
 	}
 	if c.Name == "" {
 		c.Name = "Clip"

@@ -51,6 +51,14 @@ type Session struct {
 	undo [][]byte
 	redo [][]byte
 
+	recMu sync.Mutex
+	rec   *recording
+
+	// Device hooks. nil means "ask the platform". Tests and a future settings
+	// panel replace them instead of reaching for a global.
+	openInput func(id, sr int) (audio.Input, error)
+	openMIDI  func(id int, fn func(audio.MIDIEvent)) (audio.MIDIInput, error)
+
 	notice   string
 	noticeAt time.Time
 	// Notify asks the UI to repaint. Set by the view layer.

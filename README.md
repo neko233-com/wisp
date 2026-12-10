@@ -1,4 +1,4 @@
-# Wisp 0.4.2
+# Wisp 0.4.4
 
 Agent-native audio workstation. Go engine, MyGo native GPU UI, everything in one
 binary plus a headless CLI for agents. Reaper is the bar — arrangement timeline,
@@ -18,7 +18,7 @@ is platform neutral — nothing here is macOS-only chrome.
 
 - Site: **https://wisp.neko233.com** (mirror picker measures every source and
   hands you the fastest one)
-- Release assets: **https://github.com/neko233-com/wisp/releases/tag/v0.4.2**
+- Release assets: **https://github.com/neko233-com/wisp/releases/tag/v0.4.4**
 
 ## Platform
 
@@ -40,6 +40,16 @@ is platform neutral — nothing here is macOS-only chrome.
 - **Engine** — 48 kHz float graph, polyphonic synth and GM drum kit, biquad EQ,
   compressor, limiter, tape, chorus, delay, Freeverb, per-track and master FX,
   buses, automation, 24-bit WAV render.
+- **Recording** — an armed audio track captures the default device (winmm waveIn,
+  still cgo-free) into `recordings/` next to the project, anchored to the
+  playhead, one undo. An armed MIDI track records from a port, from the window's
+  keys, or from `midi.feed`. A machine with no device fails with a named error
+  instead of hanging; `wisp input list` says what is available.
+- **Time and pitch** — `clip.stretch 2` doubles a clip's duration at the same
+  pitch, `clip.pitch +12` moves it an octave without changing its length. Pure Go
+  WSOLA, computed offline and cached per clip, never on the audio thread.
+- **Metronome** — beats and bar accent while playing, in the project so it saves
+  and undoes, and never in a render.
 - **Plugins** — a folder scan at start: `plugins/<id>/plugin.json` with an
   out-of-process child speaking JSON lines (any language). Drop a folder next to
   the binary and it loads; the seven built-in effects go through the same
@@ -102,6 +112,13 @@ wisp convert song.rpp song.wisp           # format interop
 wisp convert song.wisp song.mid
 wisp plugins --json
 
+wisp input list                           # capture devices and MIDI ports
+wisp input list --json
+wisp record take.wav --seconds 5          # straight capture, no project
+wisp exec song.wisp record.start          # arm a track, then record into it
+wisp exec song.wisp midi.feed --arg note=C4 --arg vel=0.9
+wisp exec song.wisp clip.stretch --arg track=trk-1 --arg clip=clp-1 --arg ratio=2
+
 wisp library index                        # external CC0 packs
 wisp library get neon-kit
 ```
@@ -119,6 +136,11 @@ object for complex commands.
 | ⌘/Ctrl + S | save project |
 | ⌘/Ctrl + Shift + S | save as |
 | ⌘/Ctrl + R | render to `~/Music/Wisp` |
+| R | record / stop a take on the armed track |
+| M | metronome on / off |
+| S | split the selected clip at the playhead |
+| ⌘/Ctrl + D | duplicate the selected clip |
+| Delete | delete the selected clip |
 
 ## Commands
 
@@ -141,6 +163,9 @@ send.add <track> <bus> <level>         send.remove <track> <index>
 automation.set <track> <param> <beat> <value>   automation.clear <track> <param>
 timesig.set <num> <den>                master.gain <value>
 track.duplicate <track>                track.move <track> <index>
+clip.stretch <track> <clip> <ratio>    clip.pitch <track> <clip> <semitones>
+record.start | record.stop             metronome <on> [level]
+midi.feed <note|key> [--vel] [--off]   input.list
 render <project> -o out.mp3            # mp3 needs ffmpeg; WISP_FFMPEG names it
 demo.list | demo.load <id>
 project.new | project.open <path> | project.save <path> | project.render <path>
@@ -168,9 +193,9 @@ curl -s -H "Authorization: Bearer $TOKEN" $URL/exec \
 main.go              assembly: registry → session → bridge → window
 cmd/wisp             headless CLI entry point
 internal/model       .wisp project format, notes, envelopes, repair
-internal/dsp         filters, ADSR, reverb, dynamics, saturation
+internal/dsp         filters, ADSR, reverb, dynamics, saturation, WSOLA stretch
 internal/sound       synth and drum kit behind one Instrument interface
-internal/audio       WAV I/O, scheduler, graph, offline render, waveOut backend
+internal/audio       WAV I/O, graph, offline render, waveOut/waveIn/midiIn devices
 internal/plugins     registry, built-in FX, exec protocol, hidden children
 internal/formats     RPP / SMF / ALS import and export
 internal/library     external sample library: index, verified download, local scan
@@ -199,6 +224,8 @@ Evidence for the 0.4.2 changes is in `docs/evidence/` and `testdata/evidence/`.
 ## Known limits
 
 - waveOut latency (~64 ms); no ASIO/WASAPI yet.
-- No recording, no time stretching, no automation beyond volume.
+- Recording is the default device at the project rate; per-take device choice
+  and input monitoring are not in yet.
+- Pitch and stretch are offline: a 20-minute clip at 4× takes a moment to cache.
 - `.als` is import-only by design.
 

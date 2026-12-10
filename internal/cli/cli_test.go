@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -140,6 +141,25 @@ func TestPlugins(t *testing.T) {
 	}
 	if !strings.Contains(out, "wisp.eq") || !strings.Contains(out, "wisp.reverb") {
 		t.Fatalf("plugins json = %q", out)
+	}
+}
+
+func TestInputListIsReadable(t *testing.T) {
+	// The machine may have no device at all; the command must still answer and
+	// the JSON must parse, because that is how an agent checks for input.
+	code, out, errs := run(t, "input", "list", "--json")
+	if code != 0 {
+		t.Fatalf("input list exit = %d: %s", code, errs)
+	}
+	var v map[string]any
+	if err := json.Unmarshal([]byte(out), &v); err != nil {
+		t.Fatalf("input list json: %v\n%s", err, out)
+	}
+	if _, ok := v["capture"]; !ok {
+		t.Fatalf("missing capture key: %s", out)
+	}
+	if _, ok := v["midi"]; !ok {
+		t.Fatalf("missing midi key: %s", out)
 	}
 }
 

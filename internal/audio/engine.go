@@ -43,6 +43,56 @@ type Engine struct {
 	levels   [2]atomic.Uint32
 	backend  Backend
 	loadErrs atomic.Value // []string
+	// live holds notes played from an input device or the agent bridge that are
+	// not yet in any clip. The audio thread swaps the list out once per block, so
+	// a key press is heard within one buffer and is never played twice.
+	live atomic.Pointer[[]liveEvent]
+}
+
+// liveEvent is a note from the outside world: monitoring, or an overdub being
+// recorded. It is not document data, so it never touches the project.
+type liveEvent struct {
+	track string
+	key   int
+	vel   float64
+	off   bool
+}
+
+// LiveNote sends a note to a track's instrument without writing it to a clip.
+// The session uses it for MIDI monitoring; recording keeps its own copy.
+func (e *Engine) LiveNote(trackID string, key int, vel float64, off bool) {
+	ev := liveEvent{track: trackID, key: key, vel: vel, off: off}
+	for {
+		old := e.live.Load()
+		var next []liveEvent
+		if old != nil {
+			next = make([]liveEvent, len(*old), len(*old)+1)
+			copy(next, *old)
+		}
+		next = append(next, ev)
+		if e.live.CompareAndSwap(old, &next) {
+			return
+		}
+	}
+}
+
+// ClearLive drops pending live notes, for a track or for everything.
+func (e *Engine) ClearLive(trackID string) {
+	if trackID == "" {
+		e.live.Store(&[]liveEvent{})
+		return
+	}
+	old := e.live.Load()
+	if old == nil {
+		return
+	}
+	next := make([]liveEvent, 0, len(*old))
+	for _, ev := range *old {
+		if ev.track != trackID {
+			next = append(next, ev)
+		}
+	}
+	e.live.Store(&next)
 }
 
 type trackState struct {
@@ -117,6 +167,42 @@ func (e *Engine) loadSource(path string, sr int) (*Source, error) {
 	return src, nil
 }
 
+// clipSource returns the buffer a clip plays: the plain file, or a stretched and
+// pitch-shifted variant cached under its parameters. The transform is offline
+// work done at sync time, never in the audio callback.
+func (e *Engine) clipSource(path string, sr int, stretch, pitch float64) (*Source, error) {
+	if math.Abs(stretch-1) < 1e-6 && math.Abs(pitch) < 1e-6 {
+		return e.loadSource(path, sr)
+	}
+	key := fmt.Sprintf("%s\x00%d\x00%.6f\x00%.6f", path, sr, stretch, pitch)
+	e.srcMu.Lock()
+	if s, ok := e.sources[key]; ok {
+		e.srcMu.Unlock()
+		return s, nil
+	}
+	e.srcMu.Unlock()
+	base, err := e.loadSource(path, sr)
+	if err != nil {
+		return nil, err
+	}
+	data := dsp.Transform(base.Data, stretch, pitch)
+	src := &Source{Path: path, SampleRate: sr, Channels: 2, Frames: int64(len(data) / 2), Data: data}
+	src.BuildPeaks(1024)
+	e.srcMu.Lock()
+	e.sources[key] = src
+	e.srcMu.Unlock()
+	return src, nil
+}
+
+// takeLive swaps out the pending live notes. A note is heard once.
+func (e *Engine) takeLive() []liveEvent {
+	p := e.live.Swap(&[]liveEvent{})
+	if p == nil {
+		return nil
+	}
+	return *p
+}
+
 // Sync rebuilds the graph from p. When only mixer values changed the existing
 // graph is updated in place through atomics, so a fader drag never cuts a note
 // or reallocates the render buffers.
@@ -162,7 +248,7 @@ func signature(p *model.Project) string {
 			fmt.Fprintf(&b, "S%s:%v|", s.Target, s.Pre)
 		}
 		for _, c := range t.Clips {
-			fmt.Fprintf(&b, "C%s:%.3f:%.3f:%.3f:%d:%v|", c.ID, c.Start, c.Length, c.Offset, len(c.Notes), c.Loop)
+			fmt.Fprintf(&b, "C%s:%.3f:%.3f:%.3f:%d:%v:%.4f:%.3f|", c.ID, c.Start, c.Length, c.Offset, len(c.Notes), c.Loop, c.Stretch, c.Pitch)
 		}
 		for _, f := range t.FX {
 			fmt.Fprintf(&b, "F%s:%s|", f.ID, f.Plugin)
@@ -215,6 +301,10 @@ func (g *graph) update(p *model.Project) {
 		}
 	}
 	g.masterGain.Set(p.MasterGain)
+	if g.metroLevel != nil {
+		g.metroOn.Store(p.Metronome.Enabled)
+		g.metroLevel.Set(p.Metronome.Level)
+	}
 }
 
 // Project returns the last synced project.
@@ -235,6 +325,15 @@ func (e *Engine) build(p *model.Project, reuse bool) *graph {
 		loopEnd:    p.Loop.End,
 	}
 	g.masterGain = newF64(p.MasterGain)
+	g.metroOn.Store(p.Metronome.Enabled)
+	g.metroLevel = newF64(p.Metronome.Level)
+	g.metroNum = p.TimeSigNum
+	if g.metroNum <= 0 {
+		g.metroNum = 4
+	}
+	g.clickHi = clickSample(g.sr, 1760, 0.34)
+	g.clickLo = clickSample(g.sr, 1100, 0.2)
+	g.clickIdx = -1
 	if g.loopEnd <= g.loopStart {
 		g.loopEnd = g.loopStart + 4
 	}
@@ -281,13 +380,16 @@ func (e *Engine) build(p *model.Project, reuse bool) *graph {
 			gc := &gclip{
 				start: c.Start, length: c.Length, offset: c.Offset,
 				gain: c.Gain, fadeIn: c.FadeIn, fadeOut: c.FadeOut, loop: c.Loop,
-				kind: c.Kind,
+				kind: c.Kind, stretch: c.Stretch, pitch: c.Pitch,
 			}
 			if gc.gain == 0 {
 				gc.gain = 1
 			}
+			if gc.stretch <= 0 {
+				gc.stretch = 1
+			}
 			if c.Kind == model.ClipAudio && c.Audio != nil && c.Audio.Path != "" {
-				src, err := e.loadSource(c.Audio.Path, g.sr)
+				src, err := e.clipSource(c.Audio.Path, g.sr, gc.stretch, gc.pitch)
 				if err != nil {
 					errs = append(errs, fmt.Sprintf("%s: %v", c.Audio.Name, err))
 				} else {
@@ -405,6 +507,20 @@ type graph struct {
 	loopStart  float64
 	loopEnd    float64
 	errs       []string
+
+	// The metronome is a monitor: it is mixed after the master fader and never
+	// rendered offline. clickIdx is audio-thread only; the switches are atomics
+	// so toggling it never rebuilds the graph mid-note.
+	metroOn    atomic.Bool
+	metroLevel *f64
+	metroNum   int
+	clickHi    []float32
+	clickLo    []float32
+	clickIdx   int
+	clickIsHi  bool
+	// live is the block's snapshot of external notes, set by the engine before
+	// render and read by the track loop. It is owned by the audio thread.
+	live []liveEvent
 }
 
 type gtrack struct {
@@ -444,6 +560,8 @@ type gclip struct {
 	gain            float64
 	fadeIn, fadeOut float64
 	loop            bool
+	stretch         float64
+	pitch           float64
 	src             *Source
 	notes           []model.Note
 }
@@ -575,6 +693,7 @@ func (e *Engine) renderBlock(out []float32, frames int) {
 		return
 	}
 	start := e.pos.Load()
+	g.live = e.takeLive()
 	end := e.renderInto(g, start, frames, out)
 	e.pos.Store(end)
 	l := meter(out[:frames*2])
@@ -646,6 +765,7 @@ func (g *graph) render(start int64, frames int, out []float32) {
 			t.peakR.Store(0)
 			continue
 		}
+		t.applyLive(g.live)
 		t.render(g, start, frames)
 		t.applyFX(g, frames)
 		if t.hasPreSend() {
@@ -677,6 +797,33 @@ func (g *graph) render(start int64, frames int, out []float32) {
 	}
 	for i := 0; i < frames*2; i++ {
 		out[i] *= gain
+	}
+	if g.metroOn.Load() {
+		g.renderClicks(start, frames, out)
+	}
+}
+
+// applyLive fires the block's external notes into this track's instrument.
+// Releasing first means a quickly repeated key does not stack.
+func (t *gtrack) applyLive(live []liveEvent) {
+	if len(live) == 0 || t.inst == nil {
+		return
+	}
+	for _, ev := range live {
+		if ev.track != t.id || !ev.off {
+			continue
+		}
+		t.inst.NoteOff(ev.key)
+	}
+	for _, ev := range live {
+		if ev.track != t.id || ev.off {
+			continue
+		}
+		vel := ev.vel
+		if vel <= 0 {
+			vel = 0.8
+		}
+		t.inst.NoteOn(ev.key, vel)
 	}
 }
 
@@ -862,6 +1009,9 @@ func (c *gclip) renderAudio(g *graph, start int64, frames int, out []float32) {
 	offFrames := int64(c.offset * g.spb)
 	spb := g.spb
 	for f := from; f < to; f++ {
+		// The source handed to a clip is already stretched and transposed by
+		// clipSource, so playback is a straight read. Doing the ratio here would
+		// stretch the audio a second time and drop its pitch.
 		srcPos := f - clipStart + offFrames
 		if srcPos < 0 {
 			continue
@@ -969,6 +1119,10 @@ func RenderOffline(p *model.Project, reg *plugins.Registry, fromBeat, toBeat flo
 	}
 	e := NewEngine(sr, reg)
 	g := e.build(p, false)
+	// A click is a monitor. It must never reach a delivered file, so the offline
+	// graph runs with the metronome off regardless of the project flag.
+	g.metroOn.Store(false)
+	g.clickIdx = -1
 	start := int64(fromBeat * g.spb)
 	end := int64(toBeat * g.spb)
 	if end <= start {

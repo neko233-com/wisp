@@ -109,3 +109,10 @@
 {"id":"dcc06784581b216a2f12ee3f289532ee","time":"2026-12-10T05:30:26.4145816Z","action":"evidence","change":"2026-12-10-editing-layer","details":"ev-004 audio"}
 {"id":"89732501437e028755c4eaaf401242e2","time":"2026-12-10T05:30:46.6511193Z","action":"evidence","change":"2026-12-10-editing-layer","details":"ev-004 audio"}
 {"id":"6f0c6b52d5ee4a6c48cfc54d994833bb","time":"2026-12-10T05:30:46.9614546Z","action":"archived","change":"2026-12-10-editing-layer","agent":"main","details":"2026-12-10-editing-layer"}
+{"id":"f25e183569563dee2e875983148972ac","time":"2026-12-10T05:50:41.7624406Z","action":"proposed","change":"2026-12-10-input-tempo","details":"input"}
+{"id":"c86668b5a5428b8e20ef22076db41d7b","time":"2026-12-10T06:08:45.6350867Z","action":"evidence","change":"2026-12-10-input-tempo","details":"ev-001 log"}
+{"id":"0304c9ae924952a9454cbdd087cc42a4","time":"2026-12-10T06:08:46.2961131Z","action":"evidence","change":"2026-12-10-input-tempo","details":"ev-002 screenshot"}
+{"id":"67729ee5517ddcec552077ecda6ee361","time":"2026-12-10T06:08:46.9722007Z","action":"evidence","change":"2026-12-10-input-tempo","details":"ev-003 audio"}
+{"id":"c949d161bbea0434c4355f0adccd6a78","time":"2026-12-10T06:08:47.4976399Z","action":"evidence","change":"2026-12-10-input-tempo","details":"ev-004 log"}
+{"id":"ee73a7afa2d66731eb81284d1ae8c2d7","time":"2026-12-10T06:11:06.905678Z","action":"evidence","change":"2026-12-10-input-tempo","details":"ev-005 log"}
+{"id":"82e6bb7bd6eb4b469b54ce12a36f0ac3","time":"2026-12-10T06:11:13.2259381Z","action":"archived","change":"2026-12-10-input-tempo","agent":"agent","details":"2026-12-10-input-tempo"}

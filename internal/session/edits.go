@@ -181,6 +181,8 @@ type ClipPatch struct {
 	FadeIn  *float64
 	FadeOut *float64
 	Loop    *bool
+	Stretch *float64
+	Pitch   *float64
 }
 
 // SetClip applies a patch, rejecting values that would make the clip unreadable.
@@ -227,6 +229,78 @@ func (s *Session) SetClip(trackID, clipID string, p ClipPatch) error {
 	if p.Loop != nil {
 		c.Loop = *p.Loop
 	}
+	if p.Stretch != nil {
+		if *p.Stretch < 0.0625 || *p.Stretch > 16 {
+			return fmt.Errorf("stretch %.3f is outside 0.0625..16", *p.Stretch)
+		}
+		old := c.Stretch
+		if old <= 0 {
+			old = 1
+		}
+		c.Stretch = *p.Stretch
+		if p.Length == nil {
+			c.Length = c.Length / old * *p.Stretch
+		}
+	}
+	if p.Pitch != nil {
+		if *p.Pitch < -48 || *p.Pitch > 48 {
+			return fmt.Errorf("pitch %.1f is outside -48..48 semitones", *p.Pitch)
+		}
+		c.Pitch = *p.Pitch
+	}
+	s.Touch()
+	return nil
+}
+
+// SetClipStretch changes an audio clip's duration multiplier. The clip grows or
+// shrinks with the source, so the whole take stays visible: setting 2 on a
+// four-beat clip makes an eight-beat clip that plays the same audio at half
+// speed, pitch unchanged.
+func (s *Session) SetClipStretch(trackID, clipID string, ratio float64) error {
+	t, err := s.trackOf(trackID)
+	if err != nil {
+		return err
+	}
+	c, err := s.clipOf(t, clipID)
+	if err != nil {
+		return err
+	}
+	if c.Kind != model.ClipAudio {
+		return fmt.Errorf("stretch applies to audio clips; %s is %s", c.Name, c.Kind)
+	}
+	if ratio < 0.0625 || ratio > 16 {
+		return fmt.Errorf("stretch %.3f is outside 0.0625..16", ratio)
+	}
+	old := c.Stretch
+	if old <= 0 {
+		old = 1
+	}
+	s.PushUndo()
+	c.Stretch = ratio
+	c.Length = c.Length / old * ratio
+	s.Touch()
+	return nil
+}
+
+// SetClipPitch transposes an audio clip by semitones without changing its
+// length.
+func (s *Session) SetClipPitch(trackID, clipID string, semitones float64) error {
+	t, err := s.trackOf(trackID)
+	if err != nil {
+		return err
+	}
+	c, err := s.clipOf(t, clipID)
+	if err != nil {
+		return err
+	}
+	if c.Kind != model.ClipAudio {
+		return fmt.Errorf("pitch applies to audio clips; %s is %s", c.Name, c.Kind)
+	}
+	if semitones < -48 || semitones > 48 {
+		return fmt.Errorf("pitch %.1f is outside -48..48 semitones", semitones)
+	}
+	s.PushUndo()
+	c.Pitch = semitones
 	s.Touch()
 	return nil
 }
@@ -803,6 +877,12 @@ func (s *Session) execEdits(name string, args map[string]any) (string, error, bo
 			on := toBool(raw)
 			patch.Loop = &on
 		}
+		if v, ok := argF(args, "stretch"); ok {
+			patch.Stretch = v
+		}
+		if v, ok := argF(args, "pitch"); ok {
+			patch.Pitch = v
+		}
 		if raw, has := args["name"]; has {
 			v := str(raw)
 			patch.Name = &v
@@ -815,6 +895,32 @@ func (s *Session) execEdits(name string, args map[string]any) (string, error, bo
 			return "", err, true
 		}
 		return "clip updated", nil, true
+
+	case "clip.stretch":
+		ratio, ok := argF(args, "ratio")
+		if !ok {
+			ratio, ok = argF(args, "value")
+		}
+		if !ok {
+			return "", fmt.Errorf("clip.stretch needs --arg ratio=<duration multiplier>"), true
+		}
+		if err := s.SetClipStretch(track, clip, *ratio); err != nil {
+			return "", err, true
+		}
+		return "stretched", nil, true
+
+	case "clip.pitch":
+		semi, ok := argF(args, "semitones")
+		if !ok {
+			semi, ok = argF(args, "value")
+		}
+		if !ok {
+			return "", fmt.Errorf("clip.pitch needs --arg semitones=<offset>"), true
+		}
+		if err := s.SetClipPitch(track, clip, *semi); err != nil {
+			return "", err, true
+		}
+		return "pitched", nil, true
 
 	case "note.list":
 		notes, err := s.Notes(track, clip)

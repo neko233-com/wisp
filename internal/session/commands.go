@@ -3,9 +3,11 @@ package session
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 
+	"github.com/neko233-com/wisp/internal/audio"
 	"github.com/neko233-com/wisp/internal/demo"
 	"github.com/neko233-com/wisp/internal/library"
 	"github.com/neko233-com/wisp/internal/model"
@@ -220,6 +222,41 @@ func (s *Session) exec(name string, args map[string]any) (string, error) {
 			id = "wisp.synth"
 		}
 		return jsonString(sound.InstrumentSpecs(id)), nil
+	case "record.start":
+		return s.RecordStart()
+	case "record.stop":
+		return s.RecordStop()
+	case "metronome":
+		on := !s.proj.Metronome.Enabled
+		if _, has := args["on"]; has {
+			on = toBool(args["on"])
+		}
+		s.SetMetronome(on, toFloat(args["level"]))
+		return fmt.Sprintf("metronome=%v level=%.2f", s.proj.Metronome.Enabled, s.proj.Metronome.Level), nil
+	case "midi.feed":
+		key := int(toFloat(args["key"]))
+		if name := str(args["note"]); name != "" {
+			if k := model.ParseNoteName(name); k >= 0 {
+				key = k
+			}
+		}
+		if key <= 0 || key > 127 {
+			return "", fmt.Errorf("midi.feed needs --arg note=C4 or --arg key=60")
+		}
+		vel := toFloat(args["vel"])
+		if vel <= 0 {
+			vel = 0.8
+		}
+		ev := audio.MIDIEvent{Status: 0x90, Data1: byte(key), Data2: byte(math.Round(vel * 127))}
+		if toBool(args["off"]) {
+			ev.Status = 0x80
+		}
+		if err := s.FeedMIDI(ev); err != nil {
+			return "", err
+		}
+		return fmt.Sprintf("midi %d vel %.2f", key, vel), nil
+	case "input.list":
+		return jsonString(map[string]any{"audio": audio.ListInputs(), "midi": audio.ListMIDIInputs()}), nil
 	}
 	return "", fmt.Errorf("unknown command %q", name)
 }
@@ -263,9 +300,12 @@ func (s *Session) stateJSON() string {
 		Playing bool     `json:"playing"`
 		Dirty   bool     `json:"dirty"`
 		Loop    model.Loop `json:"loop"`
+		Metronome model.Metronome `json:"metronome"`
+		Recording bool   `json:"recording"`
 		Tracks  []track  `json:"tracks"`
 	}{Project: s.proj.Name, Path: s.path, BPM: s.proj.BPM, Beat: s.engine.Beat(),
-		Playing: s.engine.Playing(), Dirty: s.dirty, Loop: s.proj.Loop}
+		Playing: s.engine.Playing(), Dirty: s.dirty, Loop: s.proj.Loop,
+		Metronome: s.proj.Metronome, Recording: s.Recording()}
 	for _, t := range s.proj.Tracks {
 		out.Tracks = append(out.Tracks, track{ID: t.ID, Name: t.Name, Kind: string(t.Kind),
 			Vol: t.Volume, Pan: t.Pan, Mute: t.Mute, Solo: t.Solo, Clips: len(t.Clips), FX: len(t.FX)})

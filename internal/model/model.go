@@ -137,8 +137,13 @@ type Clip struct {
 	FadeOut float64 `json:"fadeOut"`
 	Loop   bool     `json:"loop,omitempty"`
 	Color  string   `json:"color,omitempty"`
+	// Stretch is a duration multiplier for audio: 2 makes the source take twice
+	// as long without moving its pitch. 0 and 1 both mean "as recorded".
+	Stretch float64 `json:"stretch,omitempty"`
+	// Pitch is a semitone offset that keeps the clip's length. +12 is an octave.
+	Pitch  float64   `json:"pitch,omitempty"`
 	Audio  *AudioRef `json:"audio,omitempty"`
-	Notes  []Note   `json:"notes,omitempty"`
+	Notes  []Note    `json:"notes,omitempty"`
 }
 
 // End is the clip's end in project beats.
@@ -192,6 +197,13 @@ type Loop struct {
 	End     float64 `json:"end"`
 }
 
+// Metronome is a monitoring preference that lives in the document so it
+// survives a save. It is never part of a render.
+type Metronome struct {
+	Enabled bool    `json:"enabled"`
+	Level   float64 `json:"level"`
+}
+
 // Project is the whole document.
 type Project struct {
 	Version    int       `json:"version"`
@@ -207,6 +219,7 @@ type Project struct {
 	MasterFX   []FXSlot  `json:"masterFx,omitempty"`
 	Tracks     []*Track  `json:"tracks"`
 	Loop       Loop      `json:"loop"`
+	Metronome  Metronome `json:"metronome,omitempty"`
 	Created    time.Time `json:"created"`
 	Modified   time.Time `json:"modified"`
 }
@@ -271,6 +284,7 @@ func NewProject(name string) *Project {
 		SampleRate: 48000,
 		MasterGain: 0.8,
 		Loop:       Loop{Start: 0, End: 16},
+		Metronome:  Metronome{Level: 0.6},
 		Created:    now,
 		Modified:   now,
 	}

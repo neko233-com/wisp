@@ -2,6 +2,7 @@ package view
 
 import (
 	"fmt"
+	"math"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -10,8 +11,8 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/neko233-com/wisp/internal/demo"
 	"github.com/neko233-com/wisp/internal/model"
-	"github.com/neko233-com/wisp/internal/sound"
 	"github.com/neko233-com/wisp/internal/plugins"
+	"github.com/neko233-com/wisp/internal/sound"
 )
 
 func (a *App) rightPanel(c *ui.Context) {
@@ -326,6 +327,14 @@ func (a *App) trackPanel(c *ui.Context) {
 			ui.Text(c, "Mute").FontSize(10).TextColor(colMuted)
 			ui.Switch(c, &t.Solo)
 			ui.Text(c, "Solo").FontSize(10).TextColor(colMuted)
+			if t.Kind != model.TrackBus {
+				on := t.Arm
+				if ui.Switch(c, &on).Changed() {
+					t.Arm = on
+					s.Touch()
+				}
+				ui.Text(c, "Arm").FontSize(10).TextColor(colMuted)
+			}
 		})
 
 		if t.Kind == model.TrackMIDI {
@@ -405,6 +414,39 @@ func (a *App) trackPanel(c *ui.Context) {
 				}
 			})
 		})
+
+		// Audio clip time and pitch. These are offline transforms, so dragging
+		// previews live and the exact value stays a command away.
+		if cl := s.SelectedClip(); cl != nil && cl.Kind == model.ClipAudio {
+			ui.Row(c).FillWidth().AlignItems(ui.Center).Children(func() {
+				ui.Text(c, "CLIP").FontSize(9).TextColor(colFaint).Bold()
+				ui.Box(c).Grow(1)
+				ui.Textf(c, "%.2f× %.0f st", cl.Stretch, cl.Pitch).FontSize(9).TextColor(colFaint)
+			})
+			stretch := cl.Stretch
+			if stretch <= 0 {
+				stretch = 1
+			}
+			ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
+				ui.Text(c, "STRETCH").FontSize(9).TextColor(colFaint).Width(58)
+				if ui.Slider(c, &stretch, 0.25, 4).Changed() {
+					if err := s.SetClipStretch(t.ID, cl.ID, stretch); err != nil {
+						s.SetNotice(err.Error())
+					}
+				}
+				ui.Textf(c, "%.2f×", stretch).FontSize(9).TextColor(colMuted).Width(38)
+			})
+			pitch := cl.Pitch
+			ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
+				ui.Text(c, "PITCH").FontSize(9).TextColor(colFaint).Width(58)
+				if ui.Slider(c, &pitch, -24, 24).Changed() {
+					if err := s.SetClipPitch(t.ID, cl.ID, math.Round(pitch)); err != nil {
+						s.SetNotice(err.Error())
+					}
+				}
+				ui.Textf(c, "%+.0f st", pitch).FontSize(9).TextColor(colMuted).Width(38)
+			})
+		}
 	})
 }
 

@@ -1,0 +1,323 @@
+package session
+
+import (
+	"errors"
+	"fmt"
+	"math"
+	"os"
+	"path/filepath"
+	"sort"
+	"sync"
+	"time"
+
+	"github.com/neko233-com/wisp/internal/audio"
+	"github.com/neko233-com/wisp/internal/model"
+)
+
+// Recording is a take in progress. Its anchor is the playhead: every event is
+// converted to a project beat when it arrives, so a tempo change mid-take moves
+// the events with the bar grid instead of drifting against the wall clock.
+type recording struct {
+	mu        sync.Mutex
+	track     string
+	kind      model.TrackKind
+	startBeat float64
+	in        audio.Input
+	midi      audio.MIDIInput
+	chunks    []float32
+	open      map[int]float64 // key -> note-on beat
+	notes     []model.Note
+	clip      string // target MIDI clip, resolved at start
+	done      chan struct{}
+	stopped   bool
+}
+
+// Recording reports whether a take is running.
+func (s *Session) Recording() bool {
+	s.recMu.Lock()
+	defer s.recMu.Unlock()
+	return s.rec != nil
+}
+
+// RecordStart arms capture on the armed track. An audio track opens the default
+// capture device; a MIDI track opens the default MIDI port when one exists and,
+// when the machine has none, still records whatever `midi.feed` sends. The
+// transport is started from wherever the playhead is, because a take that does
+// not move is a still image of silence.
+func (s *Session) RecordStart() (string, error) {	s.recMu.Lock()
+	if s.rec != nil {
+		s.recMu.Unlock()
+		return "", errors.New("wisp: already recording")
+	}
+	s.recMu.Unlock()
+
+	t := s.recordTarget()
+	if t == nil {
+		return "", errors.New("wisp: arm a track first (track.flag <track> arm on)")
+	}
+	rec := &recording{track: t.ID, kind: t.Kind, open: map[int]float64{}, done: make(chan struct{})}
+	if t.Kind == model.TrackAudio {
+		in, err := s.inputDevice(-1, s.proj.SampleRate)
+		if err != nil {
+			return "", err
+		}
+		rec.in = in
+		rec.startBeat = s.engine.Beat()
+		go s.pumpInput(rec)
+	} else {
+		rec.startBeat = s.engine.Beat()
+		rec.clip = s.clipAt(t, rec.startBeat)
+		if in, err := s.midiDevice(-1, func(ev audio.MIDIEvent) { s.midiEvent(rec, ev) }); err == nil {
+			rec.midi = in
+		} else {
+			s.Logf("system", "MIDI input: %v — recording from midi.feed only", err)
+		}
+	}
+
+	s.recMu.Lock()
+	s.rec = rec
+	s.recMu.Unlock()
+
+	if !s.engine.Playing() {
+		s.Play()
+	}
+	s.SetNotice("Recording on " + t.Name)
+	s.Logf("agent", "Record start on %s at beat %.2f", t.Name, rec.startBeat)
+	return fmt.Sprintf("recording %s from beat %.2f", t.Name, rec.startBeat), nil
+}
+
+// recordTarget returns the armed track, creating an audio track when nothing is
+// armed. Recording should not fail because the user forgot a flag.
+func (s *Session) recordTarget() *model.Track {
+	for _, t := range s.proj.Tracks {
+		if t.Arm && t.Kind != model.TrackBus {
+			return t
+		}
+	}
+	t := s.AddTrack("Take", model.TrackAudio, "")
+	t.Arm = true
+	s.Touch()
+	return t
+}
+
+func (s *Session) clipAt(t *model.Track, beat float64) string {
+	for _, c := range t.Clips {
+		if c.Start <= beat && c.End() > beat {
+			return c.ID
+		}
+	}
+	return ""
+}
+
+func (s *Session) pumpInput(rec *recording) {
+	defer close(rec.done)
+	for {
+		block, err := rec.in.Read()
+		if err != nil {
+			return
+		}
+		rec.mu.Lock()
+		rec.chunks = append(rec.chunks, block...)
+		rec.mu.Unlock()
+	}
+}
+
+// midiEvent is the device callback (or midi.feed). It must not block: it only
+// appends and asks the engine to monitor.
+func (s *Session) midiEvent(rec *recording, ev audio.MIDIEvent) {
+	switch {
+	case ev.NoteOn():
+		beat := s.engine.Beat()
+		s.engine.LiveNote(rec.track, int(ev.Data1), float64(ev.Data2)/127, false)
+		rec.mu.Lock()
+		rec.open[int(ev.Data1)] = beat
+		rec.mu.Unlock()
+	case ev.NoteOff():
+		beat := s.engine.Beat()
+		s.engine.LiveNote(rec.track, int(ev.Data1), 0, true)
+		rec.mu.Lock()
+		if on, ok := rec.open[int(ev.Data1)]; ok {
+			delete(rec.open, int(ev.Data1))
+			rec.notes = append(rec.notes, model.Note{Start: on - rec.startBeat, Length: math.Max(0.05, beat-on), Key: int(ev.Data1), Vel: 0.9})
+		}
+		rec.mu.Unlock()
+	}
+}
+
+// RecordStop closes the take, writes the audio to recordings/, and lands the
+// clip. One undo entry covers the whole intent.
+func (s *Session) RecordStop() (string, error) {
+	s.recMu.Lock()
+	rec := s.rec
+	s.rec = nil
+	s.recMu.Unlock()
+	if rec == nil {
+		return "", errors.New("wisp: not recording")
+	}
+	stopBeat := math.Max(s.engine.Beat(), rec.startBeat)
+	if rec.kind == model.TrackAudio {
+		return s.stopAudioTake(rec, stopBeat)
+	}
+	return s.stopMIDITake(rec, stopBeat)
+}
+
+func (s *Session) stopAudioTake(rec *recording, stopBeat float64) (string, error) {
+	if rec.in != nil {
+		rec.in.Stop()
+	}
+	<-rec.done
+	rec.mu.Lock()
+	data := rec.chunks
+	rec.mu.Unlock()
+	if len(data) == 0 {
+		return "", errors.New("wisp: the take is empty — check the input device")
+	}
+	dir := s.recordingsDir()
+	path := filepath.Join(dir, "take-"+time.Now().Format("20060102-150405")+".wav")
+	if err := audio.WriteWAV(path, data, s.proj.SampleRate); err != nil {
+		return "", err
+	}
+	t := s.proj.Track(rec.track)
+	if t == nil {
+		return "", errors.New("wisp: the armed track disappeared")
+	}
+	frames := int64(len(data) / 2)
+	length := float64(frames) / float64(s.proj.SampleRate) * s.proj.BPM / 60
+	if length <= 0 {
+		length = math.Max(stopBeat-rec.startBeat, 0.25)
+	}
+	ref := &model.AudioRef{Path: path, Name: filepath.Base(path), SampleRate: s.proj.SampleRate, Channels: 2, Frames: frames}
+	clip := &model.Clip{ID: model.NewID("clp"), Name: "Take", Kind: model.ClipAudio,
+		Start: rec.startBeat, Length: length, Gain: 1, Stretch: 1, Audio: ref}
+	s.PushUndo()
+	t.Clips = append(t.Clips, clip)
+	s.SelTrack = t.ID
+	s.SelClip = clip.ID
+	s.Touch()
+	s.Logf("agent", "Recorded %s (%.2fs) to %s", t.Name, float64(frames)/float64(s.proj.SampleRate), filepath.Base(path))
+	s.SetNotice(fmt.Sprintf("Take %.1fs on %s", float64(frames)/float64(s.proj.SampleRate), t.Name))
+	return fmt.Sprintf("took %.2f beats → %s", length, path), nil
+}
+
+func (s *Session) stopMIDITake(rec *recording, stopBeat float64) (string, error) {
+	if rec.midi != nil {
+		rec.midi.Stop()
+	}
+	// A key still held when the button is released is closed at the stop beat,
+	// never left hanging into the next take.
+	rec.mu.Lock()
+	for key, on := range rec.open {
+		rec.notes = append(rec.notes, model.Note{Start: on - rec.startBeat, Length: math.Max(0.05, stopBeat-on), Key: key, Vel: 0.9})
+	}
+	rec.open = map[int]float64{}
+	notes := append([]model.Note(nil), rec.notes...)
+	rec.mu.Unlock()
+	if len(notes) == 0 {
+		return "", errors.New("wisp: no MIDI came in — connect a port or use midi.feed")
+	}
+	t := s.proj.Track(rec.track)
+	if t == nil {
+		return "", errors.New("wisp: the armed track disappeared")
+	}
+	s.PushUndo()
+	var clip *model.Clip
+	for _, c := range t.Clips {
+		if c.ID == rec.clip {
+			clip = c
+		}
+	}
+	if clip == nil {
+		clip = &model.Clip{ID: model.NewID("clp"), Name: "Take", Kind: model.ClipMIDI,
+			Start: rec.startBeat, Length: math.Max(stopBeat-rec.startBeat, 1), Gain: 1}
+		t.Clips = append(t.Clips, clip)
+	}
+	for _, n := range notes {
+		clip.Notes = append(clip.Notes, model.Note{Start: n.Start + (rec.startBeat - clip.Start), Length: n.Length, Key: n.Key, Vel: n.Vel})
+	}
+	sort.SliceStable(clip.Notes, func(i, j int) bool { return clip.Notes[i].Start < clip.Notes[j].Start })
+	s.SelTrack = t.ID
+	s.SelClip = clip.ID
+	s.Touch()
+	s.Logf("agent", "Recorded %d notes on %s", len(notes), t.Name)
+	return fmt.Sprintf("recorded %d notes", len(notes)), nil
+}
+
+// FeedMIDI injects a channel message as if it came from a port. This is the
+// agent's keyboard and the CI machine's device: same path, same recording.
+func (s *Session) FeedMIDI(ev audio.MIDIEvent) error {
+	s.recMu.Lock()
+	rec := s.rec
+	s.recMu.Unlock()
+	if rec == nil || rec.kind != model.TrackMIDI {
+		// Not recording: still monitor, so a note is heard.
+		t := s.auditionTrack()
+		if t == nil {
+			return errors.New("wisp: no MIDI track to play into")
+		}
+		if ev.NoteOn() {
+			s.engine.LiveNote(t.ID, int(ev.Data1), float64(ev.Data2)/127, false)
+		} else if ev.NoteOff() {
+			s.engine.LiveNote(t.ID, int(ev.Data1), 0, true)
+		}
+		return nil
+	}
+	s.midiEvent(rec, ev)
+	return nil
+}
+
+func (s *Session) auditionTrack() *model.Track {
+	if t := s.proj.Track(s.SelTrack); t != nil && t.Kind == model.TrackMIDI {
+		return t
+	}
+	for _, t := range s.proj.Tracks {
+		if t.Arm && t.Kind == model.TrackMIDI {
+			return t
+		}
+	}
+	for _, t := range s.proj.Tracks {
+		if t.Kind == model.TrackMIDI {
+			return t
+		}
+	}
+	return nil
+}
+
+// SetMetronome turns the click on or off and sets its level.
+func (s *Session) SetMetronome(on bool, level float64) {
+	s.PushUndo()
+	s.proj.Metronome.Enabled = on
+	if level > 0 {
+		s.proj.Metronome.Level = math.Min(1, level)
+	}
+	s.Touch()
+}
+
+// inputDevice opens a capture endpoint, through the session hook when one is
+// installed so tests never touch real hardware.
+func (s *Session) inputDevice(id, sr int) (audio.Input, error) {
+	if s.openInput != nil {
+		return s.openInput(id, sr)
+	}
+	return audio.OpenInput(id, sr)
+}
+
+func (s *Session) midiDevice(id int, fn func(audio.MIDIEvent)) (audio.MIDIInput, error) {
+	if s.openMIDI != nil {
+		return s.openMIDI(id, fn)
+	}
+	return audio.OpenMIDIInput(id, fn)
+}
+
+// recordingsDir keeps takes next to the project, so a copied project folder
+// still plays.
+func (s *Session) recordingsDir() string {
+	base := filepath.Dir(s.path)
+	if s.path == "" {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return "recordings"
+		}
+		base = filepath.Join(home, "Music", "Wisp")
+	}
+	return filepath.Join(base, "recordings")
+}

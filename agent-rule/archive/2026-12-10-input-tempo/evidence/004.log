@@ -1,0 +1,22 @@
+wisp 0.4.4 transform evidence — 2026-12-10T14:08:30.2150495+08:00
+
+source: pad-air.wav (library/ambient-pads), project 120 BPM, clip 8 beats
+
+== base.wav ==
+  Duration: 00:00:08.00, bitrate: 2304 kb/s
+[Parsed_volumedetect_0 @ 00000250a5d0d0c0] mean_volume: -24.4 dB
+[Parsed_volumedetect_0 @ 00000250a5d0d0c0] max_volume: -11.4 dB
+== stretch.wav ==
+  Duration: 00:00:08.00, bitrate: 2304 kb/s
+[Parsed_volumedetect_0 @ 0000022aa705ed00] mean_volume: -23.7 dB
+[Parsed_volumedetect_0 @ 0000022aa705ed00] max_volume: -12.7 dB
+== pitch.wav ==
+  Duration: 00:00:08.00, bitrate: 2304 kb/s
+[Parsed_volumedetect_0 @ 0000022b1a1d4ec0] mean_volume: -25.1 dB
+[Parsed_volumedetect_0 @ 0000022b1a1d4ec0] max_volume: -11.5 dB
+
+windowed RMS (0-4 s vs 4-8 s):
+base [start=0:end=4] [Parsed_volumedetect_1 @ 00000136a84aa580] mean_volume: -21.4 dB
+base [start=4:end=8] [Parsed_volumedetect_1 @ 000002114210a580] mean_volume: -91.0 dB
+stretch [start=0:end=4] [Parsed_volumedetect_1 @ 0000023e64f9c2c0] mean_volume: -23.7 dB
+stretch [start=4:end=8] [Parsed_volumedetect_1 @ 000001bd5fd98a80] mean_volume: -23.6 dB

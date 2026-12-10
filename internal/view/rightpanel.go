@@ -332,18 +332,18 @@ func (a *App) trackPanel(c *ui.Context) {
 				ui.Textf(c, "%.2f", pan).FontSize(9).TextColor(colMuted).Width(34)
 			})
 		})
-		ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
+		ui.Row(c).FillWidth().Gap(6).AlignItems(ui.Center).Children(func() {
 			ui.Switch(c, &t.Mute)
-			ui.Text(c, "Mute").FontSize(10).TextColor(colMuted)
+			ui.Text(c, "Mute").FontSize(9).TextColor(colMuted)
 			ui.Switch(c, &t.Solo)
-			ui.Text(c, "Solo").FontSize(10).TextColor(colMuted)
+			ui.Text(c, "Solo").FontSize(9).TextColor(colMuted)
 			if t.Kind != model.TrackBus {
 				on := t.Arm
 				if ui.Switch(c, &on).Changed() {
 					t.Arm = on
 					s.Touch()
 				}
-				ui.Text(c, "Arm").FontSize(10).TextColor(colMuted)
+				ui.Text(c, "Arm").FontSize(9).TextColor(colMuted)
 			}
 		})
 
@@ -537,6 +537,35 @@ func badgeColor(source string) ui.Color {
 	}
 }
 
+// choicePill is a 24 px square of text that lights on the current value: five
+// count-in bars and four latency offsets fit the panel where a select would not.
+func (a *App) choicePill(c *ui.Context, label string, active bool, fn func()) {
+	el := ui.Box(c).Width(24).Height(22).Radius(6)
+	hover := el.Hovered()
+	el.Draw(func(p *ui.Painter, r ui.Rect) {
+		bg := colPanel2
+		fg := colMuted
+		switch {
+		case active:
+			bg = withAlpha(colAccent, 0.20)
+			fg = colAccent
+		case hover:
+			bg = colPanel3
+			fg = colText
+		}
+		p.Fill(r, bg, 6)
+		p.Text(r.X+6, r.Y+4, label, 10, fg)
+	}).Cursor(ui.CursorPointer)
+	el.OnClick(fn)
+}
+
+// SetInputs pins the device list, so a preview shot does not depend on the
+// machine that rendered it.
+func (a *App) SetInputs(list []audio.InputDevice) {
+	a.inputs = list
+	a.inputsAt = time.Now().Add(time.Hour)
+}
+
 // refreshDevices polls capture hardware on a timer. A USB interface plugged in
 // mid-session shows up on the next tick without a restart.
 func (a *App) refreshDevices() {
@@ -576,25 +605,16 @@ func (a *App) inputPanel(c *ui.Context) {
 		ui.Text(c, "COUNT-IN").FontSize(9).TextColor(colFaint).Width(58)
 		for n := 0; n <= 4; n++ {
 			n := n
-			active := dev.CountIn == n
-			el := ui.Box(c).Width(24).Height(22).Radius(6)
-			hover := el.Hovered()
-			el.Draw(func(p *ui.Painter, r ui.Rect) {
-				bg := colPanel2
-				fg := colMuted
-				switch {
-				case active:
-					bg = withAlpha(colAccent, 0.20)
-					fg = colAccent
-				case hover:
-					bg = colPanel3
-					fg = colText
-				}
-				p.Fill(r, bg, 6)
-				p.Text(r.X+8, r.Y+4, strconv.Itoa(n), 10, fg)
-			}).Cursor(ui.CursorPointer)
-			el.OnClick(func() { s.SetCountIn(n) })
+			a.choicePill(c, strconv.Itoa(n), dev.CountIn == n, func() { s.SetCountIn(n) })
 		}
+	})
+	ui.Row(c).FillWidth().Gap(6).AlignItems(ui.Center).Children(func() {
+		ui.Text(c, "LATENCY").FontSize(9).TextColor(colFaint).Width(58)
+		for _, ms := range []int{0, 10, 20, 50} {
+			ms := ms
+			a.choicePill(c, strconv.Itoa(ms), dev.LatencyMs == ms, func() { s.SetLatency(ms) })
+		}
+		ui.Text(c, "ms").FontSize(9).TextColor(colFaint)
 	})
 	ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
 		on := dev.Monitor

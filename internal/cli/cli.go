@@ -70,18 +70,20 @@ editing (all take --save to write the project back):
   track.duplicate <track>                 track.move <track> <index>
   track.flag <track> <mute|solo|arm> <on|off>   track.mix <track> [--volume --pan]
   clip.stretch <track> <clip> <ratio>     clip.pitch <track> <clip> <semitones>
-  record.start [--arg countin=1]          record.stop
+  record.start [--arg countin=1] [--arg device=N]   record.stop
   metronome [--arg on=true] [--arg level=0.6]
   midi.feed <note|key> [--vel] [--off]    (records while record.start is open)
-  input.list                              input.use [--arg audio=0 --arg midi=1]
+  input.list                              input.use [--arg audio=0 --arg midi=1 --arg latency=20]
   monitor [--arg on=true]                 input.level
 
 input devices: a machine without a capture device or MIDI port still builds and
 runs; the commands above fail with a named error instead of hanging.
   wisp input list [--json]                # capture devices, MIDI ports, [selected]
   wisp record take.wav --seconds 5         # straight capture, no project needed
-  the chosen endpoint, monitor and count-in live in %AppData%\Wisp\devices.json,
-  per machine — a project moved to another laptop keeps its notes, not its mic.
+  the chosen endpoint, monitor, count-in and latency live in
+  %AppData%\Wisp\devices.json, per machine — a project moved to another laptop
+  keeps its notes, not its mic. Latency pulls a take earlier so it lands where it
+  was played; --arg device=N overrides the endpoint for one take only.
 
 the sample library is separate from the binary: it lives in a public GitHub
 repo and is downloaded on demand, never bundled.
@@ -573,8 +575,8 @@ func cmdInput(args []string, out, errw io.Writer) int {
 			}
 			fmt.Fprintf(out, "  %-3d %-40s%s\n", d.ID, d.Name, def)
 		}
-		if sel.CountIn > 0 || sel.Monitor {
-			fmt.Fprintf(out, "count-in: %d bar(s)   monitor: %v\n", sel.CountIn, sel.Monitor)
+		if sel.CountIn > 0 || sel.Monitor || sel.LatencyMs > 0 {
+			fmt.Fprintf(out, "count-in: %d bar(s)   monitor: %v   latency: %d ms\n", sel.CountIn, sel.Monitor, sel.LatencyMs)
 		}
 		return 0
 	default:

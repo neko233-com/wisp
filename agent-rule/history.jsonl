@@ -132,3 +132,16 @@
 {"id":"4336d294daa681c31d10700e9cb58c27","time":"2026-12-10T12:43:06.7172941Z","action":"completed-task","change":"2026-12-10-take-depth","agent":"agent","details":"3.2"}
 {"id":"95ff60335cc21378d2f7ac3cadf5fcfe","time":"2026-12-10T12:43:06.874725Z","action":"completed-task","change":"2026-12-10-take-depth","agent":"agent","details":"4.1"}
 {"id":"2d30419ef23b46b4a2677b337fb510d6","time":"2026-12-10T12:43:07.0642373Z","action":"archived","change":"2026-12-10-take-depth","agent":"agent","details":"2026-12-10-take-depth"}
+{"id":"64ed5e0278b41894e4a8f693dedacd91","time":"2026-12-10T13:05:01.1030926Z","action":"proposed","change":"2026-12-10-take-latency","details":"input"}
+{"id":"4ca9296102d0d89e448902fae453cd4c","time":"2026-12-10T13:09:58.0668933Z","action":"evidence","change":"2026-12-10-take-latency","details":"ev-001 log"}
+{"id":"adc745d44175b90346e8aad14a55891a","time":"2026-12-10T13:09:58.3267901Z","action":"evidence","change":"2026-12-10-take-latency","details":"ev-002 screenshot"}
+{"id":"8a01a0afedcf29cc70b42f224625e2e5","time":"2026-12-10T13:09:58.5990608Z","action":"evidence","change":"2026-12-10-take-latency","details":"ev-003 log"}
+{"id":"f6a7f85f17055cf72eaecbe6535a4b81","time":"2026-12-10T13:10:08.1171994Z","action":"evidence","change":"2026-12-10-take-latency","details":"ev-004 audio"}
+{"id":"7c40bfe26a0b9a031df44f5c7c475432","time":"2026-12-10T13:10:13.2353779Z","action":"completed-task","change":"2026-12-10-take-latency","agent":"agent","details":"1.1"}
+{"id":"87c7f0e35adcc6b53192e893e64be673","time":"2026-12-10T13:10:13.3364089Z","action":"completed-task","change":"2026-12-10-take-latency","agent":"agent","details":"1.2"}
+{"id":"fdc615326c4abc0ee3f7149d0e971e65","time":"2026-12-10T13:10:13.4603048Z","action":"completed-task","change":"2026-12-10-take-latency","agent":"agent","details":"1.3"}
+{"id":"97d9a6f15b60251bb18f5d4dea5e88bb","time":"2026-12-10T13:10:13.5519606Z","action":"completed-task","change":"2026-12-10-take-latency","agent":"agent","details":"1.4"}
+{"id":"2dab382fd39e43dab3dd86228cc54de2","time":"2026-12-10T13:10:13.7706063Z","action":"completed-task","change":"2026-12-10-take-latency","agent":"agent","details":"2.1"}
+{"id":"0404c8b7c0c5f66eb5187b2c4d146e6d","time":"2026-12-10T13:10:13.9065546Z","action":"completed-task","change":"2026-12-10-take-latency","agent":"agent","details":"2.2"}
+{"id":"f68d41dd83e1cd0baddd20d4a17fe9df","time":"2026-12-10T13:10:13.9758874Z","action":"completed-task","change":"2026-12-10-take-latency","agent":"agent","details":"3.1"}
+{"id":"5b2defcfc8b9ca7026d2d6e4dfa15bfe","time":"2026-12-10T13:10:14.1984327Z","action":"archived","change":"2026-12-10-take-latency","agent":"agent","details":"2026-12-10-take-latency"}

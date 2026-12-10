@@ -27,6 +27,9 @@ type DeviceSettings struct {
 	MIDI    int  `json:"midi"`    // -1 means the first available port
 	Monitor bool `json:"monitor"` // input monitoring, opt-in
 	CountIn int  `json:"countIn"` // bars of click before the take
+	// LatencyMs is what the interface adds between the room and the take. It is
+	// subtracted from the clip start so the performance sits where it was played.
+	LatencyMs int `json:"latencyMs"`
 }
 
 // devicesPath is the settings file beside the agent token and the sample
@@ -64,6 +67,12 @@ func loadDevices() DeviceSettings {
 	}
 	if d.CountIn > 4 {
 		d.CountIn = 4
+	}
+	if d.LatencyMs < 0 {
+		d.LatencyMs = 0
+	}
+	if d.LatencyMs > 500 {
+		d.LatencyMs = 500
 	}
 	return d
 }
@@ -141,6 +150,20 @@ func (s *Session) SetCountIn(bars int) {
 	}
 	s.recMu.Lock()
 	s.dev.CountIn = bars
+	s.recMu.Unlock()
+	s.saveDevices()
+}
+
+// SetLatency records the interface's input latency in milliseconds.
+func (s *Session) SetLatency(ms int) {
+	if ms < 0 {
+		ms = 0
+	}
+	if ms > 500 {
+		ms = 500
+	}
+	s.recMu.Lock()
+	s.dev.LatencyMs = ms
 	s.recMu.Unlock()
 	s.saveDevices()
 }

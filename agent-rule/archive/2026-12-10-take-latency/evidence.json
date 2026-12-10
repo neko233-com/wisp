@@ -1,0 +1,40 @@
+{
+  "items": [
+    {
+      "id": "ev-001",
+      "type": "log",
+      "path": "evidence/001.log",
+      "original_name": "checks2.log",
+      "sha256": "a7bd74603706bd8155c204097170b01c8ade3c81bf471b024d8c51ed67ac1170",
+      "description": "pwsh tools/checks.ps1: build, cgo=0, vet, go test (incl. latency/override/countdown), mygo vet clean",
+      "added_at": "2026-12-10T13:09:57.9921858Z"
+    },
+    {
+      "id": "ev-002",
+      "type": "screenshot",
+      "path": "evidence/002.png",
+      "original_name": "preview-input.png",
+      "sha256": "8a6d017c13c83c7a56b0782d2796b37823ec3847563c7315230f448d2c499e82",
+      "description": "track inspector: COUNT-IN 0-4 and LATENCY 0/10/20/50 ladders, device picker, monitor",
+      "added_at": "2026-12-10T13:09:58.2516734Z"
+    },
+    {
+      "id": "ev-003",
+      "type": "log",
+      "path": "evidence/003.log",
+      "original_name": "proof2.log",
+      "sha256": "802b7ddf218bd794141a0aceb50dcd805b09d93db666b7301a37c10fc8fbad1d",
+      "description": "real machine: input.use latency=20ms persists, input list prints it, state exposes latencyMs and countInLeft/countInTotal",
+      "added_at": "2026-12-10T13:09:58.4970063Z"
+    },
+    {
+      "id": "ev-004",
+      "type": "audio",
+      "path": "evidence/004.wav",
+      "original_name": "take4.wav",
+      "sha256": "55802d0810c45e32ed98b24741b9220d9b113f1d0ae1422287fe53a7d720a3fc",
+      "description": "2 s capture from the selected endpoint with latency=20ms configured; compensation is a placement offset, not a resample",
+      "added_at": "2026-12-10T13:10:08.0485968Z"
+    }
+  ]
+}

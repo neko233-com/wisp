@@ -1,6 +1,7 @@
 package session
 
 import (
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -161,6 +162,118 @@ func TestMonitorIsOffAfterTheTake(t *testing.T) {
 	}
 	if strings.Contains(string(data), `"monitor": true`) {
 		t.Errorf("devices file still says monitor on:\n%s", data)
+	}
+}
+
+// TestLatencyPullsTheTakeBackWithoutChangingLength: an interface that reports
+// 20 ms puts the performance 20 ms before the playhead, because that is where it
+// was played. The length is the device's business, not the offset's.
+func TestLatencyPullsTheTakeBackWithoutChangingLength(t *testing.T) {
+	s := recordSession(t)
+	tr := s.AddTrack("Vox", model.TrackAudio, "")
+	tr.Arm = true
+	s.Engine().Seek(8)
+	s.dev = DeviceSettings{Audio: -1, MIDI: -1, LatencyMs: 20}
+	s.openInput = func(id, sr int) (audio.Input, error) {
+		return &fakeInput{sr: sr, chunks: [][]float32{make([]float32, 4800*2)}}, nil
+	}
+	if _, err := s.RecordStart(); err != nil {
+		t.Fatalf("record start: %v", err)
+	}
+	if _, err := s.RecordStop(); err != nil {
+		t.Fatalf("record stop: %v", err)
+	}
+	c := tr.Clips[0]
+	// 20 ms at 120 BPM is 0.04 beats.
+	if math.Abs(c.Start-7.96) > 0.001 {
+		t.Errorf("clip starts at %.4f, want 7.96", c.Start)
+	}
+	if c.Length < 0.15 || c.Length > 0.25 {
+		t.Errorf("latency changed the length: %.3f beats", c.Length)
+	}
+}
+
+// TestZeroLatencyLandsOnThePlayhead is the other half: the default must not
+// move a take at all.
+func TestZeroLatencyLandsOnThePlayhead(t *testing.T) {
+	s := recordSession(t)
+	tr := s.AddTrack("Vox", model.TrackAudio, "")
+	tr.Arm = true
+	s.Engine().Seek(8)
+	s.openInput = func(id, sr int) (audio.Input, error) {
+		return &fakeInput{sr: sr, chunks: [][]float32{make([]float32, 480*2)}}, nil
+	}
+	if _, err := s.RecordStart(); err != nil {
+		t.Fatalf("record start: %v", err)
+	}
+	if _, err := s.RecordStop(); err != nil {
+		t.Fatalf("record stop: %v", err)
+	}
+	if got := tr.Clips[0].Start; got != 8 {
+		t.Errorf("clip starts at %.4f, want exactly 8", got)
+	}
+}
+
+// TestTakeOverrideDoesNotTouchTheSetting: a one-off device on the command line
+// is for that take; devices.json keeps the remembered endpoint.
+func TestTakeOverrideDoesNotTouchTheSetting(t *testing.T) {
+	s := recordSession(t)
+	tr := s.AddTrack("Vox", model.TrackAudio, "")
+	tr.Arm = true
+	s.dev = DeviceSettings{Audio: 5, MIDI: -1}
+	got := -2
+	s.openInput = func(id, sr int) (audio.Input, error) {
+		got = id
+		return &fakeInput{sr: sr, chunks: [][]float32{make([]float32, 480*2)}}, nil
+	}
+	if _, err := s.RecordStartOpts(RecordOptions{CountIn: -1, Audio: intp(-1)}); err != nil {
+		t.Fatalf("record start: %v", err)
+	}
+	if got != -1 {
+		t.Errorf("opened device %d, want the override -1", got)
+	}
+	if _, err := s.RecordStop(); err != nil {
+		t.Fatalf("record stop: %v", err)
+	}
+	if s.Devices().Audio != 5 {
+		t.Errorf("the override leaked into devices.json: audio=%d", s.Devices().Audio)
+	}
+}
+
+func intp(v int) *int { return &v }
+
+// TestCountInCountdownRunsDown: the window shows remaining beats, and the value
+// is zero exactly when the take starts.
+func TestCountInCountdownRunsDown(t *testing.T) {
+	s := recordSession(t)
+	tr := s.AddTrack("Vox", model.TrackAudio, "")
+	tr.Arm = true
+	s.Engine().Seek(8)
+	s.openInput = func(id, sr int) (audio.Input, error) {
+		// More than one bar of 4/4 at 48 kHz/120 BPM (96000 frames), so the
+		// count-in trim leaves a real take behind.
+		return &fakeInput{sr: sr, chunks: [][]float32{make([]float32, 100000*2)}}, nil
+	}
+	if _, err := s.RecordStartWith(1); err != nil {
+		t.Fatalf("record start: %v", err)
+	}
+	left, total := s.CountIn()
+	if left != 4 || total != 4 {
+		t.Errorf("count-in = %d/%d, want 4/4", left, total)
+	}
+	s.Engine().Seek(6)
+	if left, _ := s.CountIn(); left != 2 {
+		t.Errorf("count-in at beat 6 reads %d, want 2", left)
+	}
+	s.Engine().Seek(8)
+	if left, _ := s.CountIn(); left != 0 {
+		t.Errorf("count-in at the playhead reads %d, want 0", left)
+	}
+	if _, err := s.RecordStop(); err != nil {
+		t.Fatalf("record stop: %v", err)
+	}
+	if left, total := s.CountIn(); left != 0 || total != 0 {
+		t.Errorf("count-in after the take = %d/%d, want 0/0", left, total)
 	}
 }
 

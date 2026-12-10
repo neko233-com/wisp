@@ -223,11 +223,19 @@ func (s *Session) exec(name string, args map[string]any) (string, error) {
 		}
 		return jsonString(sound.InstrumentSpecs(id)), nil
 	case "record.start":
-		countIn := -1
+		o := RecordOptions{CountIn: -1}
 		if _, has := args["countin"]; has {
-			countIn = int(toFloat(args["countin"]))
+			o.CountIn = int(toFloat(args["countin"]))
 		}
-		return s.RecordStartWith(countIn)
+		if _, has := args["device"]; has {
+			id := int(toFloat(args["device"]))
+			o.Audio = &id
+		}
+		if _, has := args["midi"]; has {
+			id := int(toFloat(args["midi"]))
+			o.MIDI = &id
+		}
+		return s.RecordStartOpts(o)
 	case "record.stop":
 		return s.RecordStop()
 	case "metronome":
@@ -280,16 +288,25 @@ func (s *Session) exec(name string, args map[string]any) (string, error) {
 		if _, has := args["countin"]; has {
 			dev.CountIn = int(toFloat(args["countin"]))
 		}
+		if _, has := args["latency"]; has {
+			dev.LatencyMs = int(toFloat(args["latency"]))
+		}
 		if dev.CountIn < 0 {
 			dev.CountIn = 0
 		}
 		if dev.CountIn > 4 {
 			dev.CountIn = 4
 		}
+		if dev.LatencyMs < 0 {
+			dev.LatencyMs = 0
+		}
+		if dev.LatencyMs > 500 {
+			dev.LatencyMs = 500
+		}
 		s.SetDevices(dev)
 		s.engine.Monitor(dev.Monitor)
 		d := s.Devices()
-		return fmt.Sprintf("audio=%d midi=%d monitor=%v countin=%d", d.Audio, d.MIDI, d.Monitor, d.CountIn), nil
+		return fmt.Sprintf("audio=%d midi=%d monitor=%v countin=%d latency=%dms", d.Audio, d.MIDI, d.Monitor, d.CountIn, d.LatencyMs), nil
 	case "monitor":
 		on := !s.Devices().Monitor
 		if _, has := args["on"]; has {
@@ -348,6 +365,8 @@ func (s *Session) stateJSON() string {
 			Devices DeviceSettings `json:"devices"`
 			Monitor bool           `json:"monitor"`
 			Peak    float32        `json:"peak"`
+			CountIn int            `json:"countInLeft"`
+			CountInTotal int       `json:"countInTotal"`
 		} `json:"input"`
 		Tracks  []track  `json:"tracks"`
 	}{Project: s.proj.Name, Path: s.path, BPM: s.proj.BPM, Beat: s.engine.Beat(),
@@ -356,6 +375,7 @@ func (s *Session) stateJSON() string {
 	out.Input.Devices = s.Devices()
 	out.Input.Monitor = s.engine.Monitoring()
 	out.Input.Peak = s.engine.MonitorLevel()
+	out.Input.CountIn, out.Input.CountInTotal = s.CountIn()
 	for _, t := range s.proj.Tracks {
 		out.Tracks = append(out.Tracks, track{ID: t.ID, Name: t.Name, Kind: string(t.Kind),
 			Vol: t.Volume, Pan: t.Pan, Mute: t.Mute, Solo: t.Solo, Clips: len(t.Clips), FX: len(t.FX)})

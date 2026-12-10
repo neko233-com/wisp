@@ -1,0 +1,18 @@
+ok  	github.com/neko233-com/wisp	(cached)
+?   	github.com/neko233-com/wisp/cmd/wisp	[no test files]
+ok  	github.com/neko233-com/wisp/internal/agent	(cached)
+ok  	github.com/neko233-com/wisp/internal/audio	(cached)
+ok  	github.com/neko233-com/wisp/internal/cli	(cached)
+?   	github.com/neko233-com/wisp/internal/demo	[no test files]
+ok  	github.com/neko233-com/wisp/internal/dsp	(cached)
+ok  	github.com/neko233-com/wisp/internal/formats	(cached)
+ok  	github.com/neko233-com/wisp/internal/library	(cached)
+?   	github.com/neko233-com/wisp/internal/model	[no test files]
+ok  	github.com/neko233-com/wisp/internal/plugins	(cached)
+ok  	github.com/neko233-com/wisp/internal/session	(cached)
+?   	github.com/neko233-com/wisp/internal/sound	[no test files]
+?   	github.com/neko233-com/wisp/internal/view	[no test files]
+?   	github.com/neko233-com/wisp/tools/clip	[no test files]
+?   	github.com/neko233-com/wisp/tools/demofiles	[no test files]
+?   	github.com/neko233-com/wisp/tools/preview	[no test files]
+checks: build, cgo=0, vet, test, mygo vet all clean

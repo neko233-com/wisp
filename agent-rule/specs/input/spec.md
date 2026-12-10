@@ -19,7 +19,7 @@ The chosen device SHALL be remembered per machine in
 `%AppData%\Wisp\devices.json`, not in the project: two machines sharing a project
 have different hardware. A remembered id that no longer exists MUST fall back to
 the default device with a log line instead of failing the take. The list output
-SHALL mark which endpoint is selected.
+SHALL mark which endpoint is selected, and SHALL print the latency offset.
 
 #### Scenario: No microphone present
 
@@ -46,6 +46,15 @@ A count-in SHALL be available: with `countIn` bars set, the transport rolls from
 note captured before `startBeat` MUST be dropped. The take's first sample is the
 playhead's, not the count-in's.
 
+Latency compensation SHALL be a per-machine offset in milliseconds: a take from a
+device that reports 20 ms of input latency lands 20 ms before the playhead, so
+the performance sits where it was played. Zero is the default and must leave the
+take exactly on the playhead. Compensation applies to audio only — a MIDI port
+carries no capture buffer — and it MUST NOT change the take's length.
+
+A single take MAY override the remembered device; the override is for that take
+and MUST NOT be written back to the machine settings.
+
 #### Scenario: Record four beats
 
 - **WHEN** the transport is at beat 8 and `record.start` runs for one bar of
@@ -60,6 +69,18 @@ playhead's, not the count-in's.
 - **THEN** the transport starts at beat 4 and the click plays from there
 - **AND** the clip still starts at beat 8
 - **AND** the wav contains no samples captured before beat 8
+
+#### Scenario: Twenty milliseconds of input latency
+
+- **WHEN** latency is 20 ms and `record.start` runs at beat 8 at 120 BPM
+- **THEN** the clip starts at beat 7.96 (20 ms earlier)
+- **AND** its length is unchanged by the compensation
+
+#### Scenario: One take on another device
+
+- **WHEN** `record.start` passes `device` while devices.json names a different id
+- **THEN** the take opens the passed device
+- **AND** devices.json still names the remembered one
 
 ### Requirement: MIDI input reaches the instrument and the clip
 
@@ -131,3 +152,16 @@ the next click.
 - **THEN** captured audio was audible while recording
 - **AND** monitoring is off afterwards
 - **AND** the input peak reads zero once the device is closed
+
+### Requirement: The count-in is visible while it runs
+
+While a count-in is in progress the session SHALL expose how many beats remain
+and how many the count-in has in total, so the window can show a countdown
+instead of a bare red light. The value MUST reach zero exactly when the take
+starts, and MUST read zero when no take is running.
+
+#### Scenario: The counter runs down
+
+- **WHEN** a take with one bar of count-in starts in 4/4 at beat 8
+- **THEN** the remaining count reads 4
+- **AND** it reads 0 once the transport reaches beat 8

@@ -50,8 +50,11 @@ is platform neutral — nothing here is macOS-only chrome.
 - **Input monitoring** — off by default, on per take, off again when the take
   closes. Captured blocks go through a ring the audio thread drains (oldest block
   dropped, so latency never grows) and the inspector shows the input peak. The
-  chosen endpoint, monitor and count-in live in `%AppData%\Wisp\devices.json`,
-  per machine.
+  chosen endpoint, monitor, count-in and latency live in
+  `%AppData%\Wisp\devices.json`, per machine.
+- **Latency compensation** — a 20 ms interface puts the take 20 ms before the
+  playhead, where it was played, without changing its length. `record.start
+  --arg device=N` overrides the endpoint for one take and does not write back.
 - **Time and pitch** — `clip.stretch 2` doubles a clip's duration at the same
   pitch, `clip.pitch +12` moves it an octave without changing its length. Pure Go
   WSOLA, computed offline and cached per clip, never on the audio thread.
@@ -124,7 +127,8 @@ wisp input list --json
 wisp record take.wav --seconds 5          # straight capture, no project
 wisp exec song.wisp record.start          # arm a track, then record into it
 wisp exec song.wisp record.start --arg countin=1   # one bar of click first
-wisp exec song.wisp input.use --arg audio=1 --arg monitor=true
+wisp exec song.wisp record.start --arg device=1    # this take, another interface
+wisp exec song.wisp input.use --arg audio=1 --arg monitor=true --arg latency=20
 wisp exec song.wisp midi.feed --arg note=C4 --arg vel=0.9
 wisp exec song.wisp clip.stretch --arg track=trk-1 --arg clip=clp-1 --arg ratio=2
 
@@ -173,8 +177,8 @@ automation.set <track> <param> <beat> <value>   automation.clear <track> <param>
 timesig.set <num> <den>                master.gain <value>
 track.duplicate <track>                track.move <track> <index>
 clip.stretch <track> <clip> <ratio>    clip.pitch <track> <clip> <semitones>
-record.start [countin] | record.stop   metronome <on> [level]
-midi.feed <note|key> [--vel] [--off]   input.list | input.use [audio,midi]
+record.start [countin,device] | record.stop   metronome <on> [level]
+midi.feed <note|key> [--vel] [--off]   input.list | input.use [audio,midi,latency]
 monitor <on>                           input.level
 render <project> -o out.mp3            # mp3 needs ffmpeg; WISP_FFMPEG names it
 demo.list | demo.load <id>
@@ -233,10 +237,12 @@ Evidence for the 0.4.2 changes is in `docs/evidence/` and `testdata/evidence/`.
 
 ## Known limits
 
-- waveOut latency (~64 ms); no ASIO/WASAPI yet.
-- No latency compensation: a take lands where the playhead was, not where the
-  sound was heard. With speakers an open mic will feed back — the monitor is off
-  by default for that reason.
+- waveOut latency (~64 ms); no ASIO/WASAPI yet. The input offset is a manual
+  number (`latency` in devices.json), not a measured round trip.
+- Recording runs at the project rate. Up-sampling a 44.1 kHz interface is the
+  driver's job, not Wisp's.
+- With speakers an open mic will feed back — the monitor is off by default for
+  that reason.
 - Pitch and stretch are offline: a 20-minute clip at 4× takes a moment to cache.
 - `.als` is import-only by design.
 

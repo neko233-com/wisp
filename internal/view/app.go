@@ -418,7 +418,13 @@ func (a *App) transport(c *ui.Context) {
 			if s.Recording() {
 				p.AnimationFrameRate(2)
 				p.Fill(ui.Rect{X: r.X + r.W - 46, Y: r.Y + 30, W: 6, H: 6}, colDanger, 3)
-				p.Text(r.X+r.W-36, r.Y+27, "REC", 10, colDanger)
+				if left, total := s.CountIn(); left > 0 {
+					// The countdown is the point of a count-in: without it the
+					// rollback looks like the transport simply started early.
+					p.Text(r.X+r.W-36, r.Y+27, fmt.Sprintf("%d/%d", left, total), 10, colWarn)
+				} else {
+					p.Text(r.X+r.W-36, r.Y+27, "REC", 10, colDanger)
+				}
 			}
 		})
 

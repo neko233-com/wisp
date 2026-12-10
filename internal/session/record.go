@@ -25,7 +25,12 @@ type recording struct {
 	// skip is how many stereo frames were captured before the playhead, during
 	// a count-in. They are dropped as they arrive so the take's first sample is
 	// the one under the playhead.
-	skip      int64
+	skip int64
+	// countInBeats is the whole count-in, for the window's countdown.
+	countInBeats float64
+	// latencyBeats shifts the landed clip earlier by the interface's input
+	// delay, so the performance sits where it was played.
+	latencyBeats float64
 	in        audio.Input
 	midi      audio.MIDIInput
 	chunks    []float32
@@ -43,20 +48,35 @@ func (s *Session) Recording() bool {
 	return s.rec != nil
 }
 
+// RecordOptions is one take's deviations from the machine settings. Zero values
+// mean "use what devices.json says", so a caller that only wants a count-in
+// stays a one-liner.
+type RecordOptions struct {
+	CountIn int  // bars; -1 uses the machine setting
+	Audio   *int // capture endpoint override, nil uses the machine setting
+	MIDI    *int // MIDI port override, nil uses the machine setting
+}
+
 // RecordStart arms capture on the armed track using the machine's count-in
 // setting. See RecordStartWith.
 func (s *Session) RecordStart() (string, error) { return s.RecordStartWith(-1) }
 
-// RecordStartWith arms capture on the armed track. An audio track opens the
+// RecordStartWith arms capture with a count-in of countIn bars (negative uses
+// the machine setting). See RecordStartOpts.
+func (s *Session) RecordStartWith(countIn int) (string, error) {
+	return s.RecordStartOpts(RecordOptions{CountIn: countIn})
+}
+
+// RecordStartOpts arms capture on the armed track. An audio track opens the
 // selected capture device; a MIDI track opens the selected MIDI port when one
 // exists and, when the machine has none, still records whatever `midi.feed`
 // sends. The transport is started from wherever the playhead is, because a take
 // that does not move is a still image of silence.
 //
-// countIn is bars of click before the take; a negative value uses the machine
-// setting. The click rolls from startBeat-countIn*num, but the take still begins
-// at the playhead: frames captured before it are dropped.
-func (s *Session) RecordStartWith(countIn int) (string, error) {
+// The click rolls from startBeat-countIn*num, but the take still begins at the
+// playhead: frames captured before it are dropped. Input latency shifts the take
+// earlier so the performance lands where it was played; it never changes length.
+func (s *Session) RecordStartOpts(o RecordOptions) (string, error) {
 	s.recMu.Lock()
 	if s.rec != nil {
 		s.recMu.Unlock()
@@ -69,31 +89,39 @@ func (s *Session) RecordStartWith(countIn int) (string, error) {
 	if t == nil {
 		return "", errors.New("wisp: arm a track first (track.flag <track> arm on)")
 	}
+	countIn := o.CountIn
 	if countIn < 0 {
 		countIn = dev.CountIn
 	}
 	if countIn > 4 {
 		countIn = 4
 	}
+	audioID, midiID := dev.Audio, dev.MIDI
+	if o.Audio != nil {
+		audioID = *o.Audio
+	}
+	if o.MIDI != nil {
+		midiID = *o.MIDI
+	}
 	rec := &recording{track: t.ID, kind: t.Kind, open: map[int]float64{}, done: make(chan struct{})}
 	startBeat := s.engine.Beat()
 	rec.startBeat = startBeat
+	rec.countInBeats = float64(countIn) * float64(s.timeSigNum())
 	// The count-in rolls the transport back before the take; both track kinds
 	// start from the same place, so the click grid is the same for a mic and a
 	// keyboard.
 	if countIn > 0 {
-		num := s.proj.TimeSigNum
-		if num <= 0 {
-			num = 4
-		}
-		lead := float64(countIn * num)
-		from := math.Max(0, startBeat-lead)
+		from := math.Max(0, startBeat-rec.countInBeats)
 		spb := float64(s.proj.SampleRate) * 60 / math.Max(s.proj.BPM, 1)
 		rec.skip = int64(math.Round((startBeat - from) * spb))
 		s.engine.Seek(from)
 	}
+	// Only capture has a buffer between the room and the file: a MIDI port is
+	// already where the key was pressed.
+	rec.latencyBeats = 0
 	if t.Kind == model.TrackAudio {
-		in, err := s.inputDevice(s.resolveInputID(dev.Audio), s.proj.SampleRate)
+		rec.latencyBeats = float64(dev.LatencyMs) / 1000 * s.proj.BPM / 60
+		in, err := s.inputDevice(s.resolveInputID(audioID), s.proj.SampleRate)
 		if err != nil {
 			return "", err
 		}
@@ -102,7 +130,7 @@ func (s *Session) RecordStartWith(countIn int) (string, error) {
 		go s.pumpInput(rec)
 	} else {
 		rec.clip = s.clipAt(t, startBeat)
-		if in, err := s.midiDevice(s.resolveMIDIID(dev.MIDI), func(ev audio.MIDIEvent) { s.midiEvent(rec, ev) }); err == nil {
+		if in, err := s.midiDevice(s.resolveMIDIID(midiID), func(ev audio.MIDIEvent) { s.midiEvent(rec, ev) }); err == nil {
 			rec.midi = in
 		} else {
 			s.Logf("system", "MIDI input: %v — recording from midi.feed only", err)
@@ -117,8 +145,35 @@ func (s *Session) RecordStartWith(countIn int) (string, error) {
 		s.Play()
 	}
 	s.SetNotice("Recording on " + t.Name)
-	s.Logf("agent", "Record start on %s at beat %.2f (count-in %d)", t.Name, rec.startBeat, countIn)
+	s.Logf("agent", "Record start on %s at beat %.2f (count-in %d, latency %d ms)", t.Name, rec.startBeat, countIn, dev.LatencyMs)
 	return fmt.Sprintf("recording %s from beat %.2f", t.Name, rec.startBeat), nil
+}
+
+func (s *Session) timeSigNum() int {
+	if s.proj.TimeSigNum > 0 {
+		return s.proj.TimeSigNum
+	}
+	return 4
+}
+
+// CountIn reports how many beats of count-in remain and how many the count-in
+// has in total. Both read zero when no take is counting in.
+func (s *Session) CountIn() (left, total int) {
+	s.recMu.Lock()
+	rec := s.rec
+	s.recMu.Unlock()
+	if rec == nil || rec.countInBeats <= 0 {
+		return 0, 0
+	}
+	beat := s.engine.Beat()
+	if beat >= rec.startBeat {
+		return 0, int(rec.countInBeats)
+	}
+	left = int(math.Ceil(rec.startBeat - beat))
+	if left < 0 {
+		left = 0
+	}
+	return left, int(rec.countInBeats)
 }
 
 // recordTarget returns the armed track, creating an audio track when nothing is
@@ -246,14 +301,15 @@ func (s *Session) stopAudioTake(rec *recording, stopBeat float64) (string, error
 		length = math.Max(stopBeat-rec.startBeat, 0.25)
 	}
 	ref := &model.AudioRef{Path: path, Name: filepath.Base(path), SampleRate: s.proj.SampleRate, Channels: 2, Frames: frames}
+	land := math.Max(0, rec.startBeat-rec.latencyBeats)
 	clip := &model.Clip{ID: model.NewID("clp"), Name: "Take", Kind: model.ClipAudio,
-		Start: rec.startBeat, Length: length, Gain: 1, Stretch: 1, Audio: ref}
+		Start: land, Length: length, Gain: 1, Stretch: 1, Audio: ref}
 	s.PushUndo()
 	t.Clips = append(t.Clips, clip)
 	s.SelTrack = t.ID
 	s.SelClip = clip.ID
 	s.Touch()
-	s.Logf("agent", "Recorded %s (%.2fs) to %s", t.Name, float64(frames)/float64(s.proj.SampleRate), filepath.Base(path))
+	s.Logf("agent", "Recorded %s (%.2fs) to %s at beat %.3f (latency %.0f ms compensated)", t.Name, float64(frames)/float64(s.proj.SampleRate), filepath.Base(path), land, (rec.startBeat-land)*60/s.proj.BPM*1000)
 	s.SetNotice(fmt.Sprintf("Take %.1fs on %s", float64(frames)/float64(s.proj.SampleRate), t.Name))
 	return fmt.Sprintf("took %.2f beats → %s", length, path), nil
 }

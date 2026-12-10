@@ -47,6 +47,9 @@ func main() {
 		sess.SelectTrack(t.ID)
 	}
 	app4 := view.New(sess, nil)
+	// Pinned so the shot shows the empty state on every machine instead of
+	// whatever capture device the render box happens to have.
+	app4.SetInputs(nil)
 	shot("preview-input.png", func(c *ui.Context) { app4.SetTab(0); app4.SetRight(1); app4.View()(c) })
 }
 

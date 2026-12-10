@@ -23,6 +23,7 @@
     status: document.getElementById("probe-status"),
     reprobe: document.getElementById("reprobe"),
     note: document.getElementById("mirror-note"),
+    hashes: [document.getElementById("dl-hash"), document.getElementById("dl-hash-2")].filter(Boolean),
     heroSize: document.getElementById("hero-size"),
     tabs: [...document.querySelectorAll("#dl-tabs, #dl-tabs-2")],
     buttons: [
@@ -169,6 +170,13 @@
       for (const t of group.querySelectorAll("button")) {
         t.setAttribute("aria-selected", String(t.dataset.form === form));
       }
+    }
+
+    // The checksum is the same on both mirrors; printing it lets a download be
+    // verified without trusting the page that served it.
+    for (const node of el.hashes) {
+      node.textContent = file.sha256 ? `sha256 ${file.sha256}` : "";
+      node.title = file.sha256 || "";
     }
   }
 

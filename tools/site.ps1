@@ -80,6 +80,9 @@ foreach ($key in $src.files.PSObject.Properties.Name) {
     $staged = "website/download/$($file.name)"
     if (Test-Path $staged) {
         $file.size = Format-MB (Get-Item $staged).Length
+        # The page prints this so a download can be checked against the file it
+        # came from, and against the same asset on the other mirror.
+        $file | Add-Member -NotePropertyName sha256 -NotePropertyValue ((Get-FileHash $staged -Algorithm SHA256).Hash.ToLower()) -Force
     }
     foreach ($s in $file.sources) {
         if ($s.url -notmatch '^https?://') {
@@ -98,11 +101,13 @@ Write-Host "updated $srcPath for $version"
 # structured data. Follow mygo.json so a bump cannot leave a 0.4.0 link behind
 # pointing at a tag that no longer matches the download.
 if ($previousVersion -and $previousVersion -ne $version) {
-    $htmlPath = "website/index.html"
-    $html = Get-Content $htmlPath -Raw
-    if ($html.Contains($previousVersion)) {
-        Set-Content $htmlPath ($html.Replace($previousVersion, $version)) -Encoding utf8NoBOM
-        Write-Host "index.html: $previousVersion -> $version"
+    # i18n.js carries the English "Free · x.y.z" line, so it moves too.
+    foreach ($path in @("website/index.html", "website/i18n.js")) {
+        $text = Get-Content $path -Raw
+        if ($text.Contains($previousVersion)) {
+            Set-Content $path ($text.Replace($previousVersion, $version)) -Encoding utf8NoBOM
+            Write-Host "$path : $previousVersion -> $version"
+        }
     }
 }
 

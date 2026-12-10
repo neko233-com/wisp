@@ -47,6 +47,7 @@ jobs:
           Copy-Item "build/wisp-$version-win64-portable.zip" dist/ -Force
           Copy-Item "build/windows-amd64/wisp-setup-$version-amd64.exe" dist/ -Force
           Copy-Item "build/windows-amd64/cli/wisp.exe" "dist/wisp.exe" -Force
+          Copy-Item "build/SHA256SUMS" dist/ -Force
           Get-ChildItem dist | ForEach-Object {
             Write-Host ("{0}  {1:N2} MB" -f $_.Name, ($_.Length / 1MB))
           }
@@ -61,8 +62,15 @@ jobs:
           # Upload in place when the release already exists, so re-running a tag
           # replaces the assets instead of failing.
           $exists = gh release view $tag 2>$null
+          $version = $tag.TrimStart("v")
+          # Written notes beat generated ones: a changelog link does not tell a
+          # visitor what changed or how to verify the download.
+          $notes = "docs/release-notes/v$version.md"
           if ($LASTEXITCODE -eq 0) {
             gh release upload $tag dist/* --clobber
+            if (Test-Path $notes) { gh release edit $tag --notes-file $notes }
+          } elseif (Test-Path $notes) {
+            gh release create $tag dist/* --title "Wisp $tag" --notes-file $notes
           } else {
             gh release create $tag dist/* --title "Wisp $tag" --generate-notes
           }

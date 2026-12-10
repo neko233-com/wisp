@@ -23,9 +23,9 @@ import (
 
 // LogLine is one entry in the agent console.
 type LogLine struct {
-	At    time.Time
-	Kind  string // "user", "agent", "system", "error"
-	Text  string
+	At   time.Time
+	Kind string // "user", "agent", "system", "error"
+	Text string
 }
 
 // Session is the whole app state.
@@ -70,8 +70,8 @@ type result struct {
 // New builds a session with the starter project.
 func New(reg *plugins.Registry) *Session {
 	s := &Session{
-		reg:    reg,
-		Zoom:   44,
+		reg:      reg,
+		Zoom:     44,
 		SelTrack: "",
 		PianoKey: 60,
 	}
@@ -733,3 +733,42 @@ func statAudio(path string) (*model.AudioRef, error) {
 var palette = []string{"#ff6b81", "#ffb347", "#f7d154", "#39d0a6", "#5ad2ff", "#6ea8fe", "#a78bfa", "#f472b6"}
 
 func pickColor(i int) string { return palette[i%len(palette)] }
+
+// RenderThen renders the snapshot to wav and runs then on the render goroutine
+// right after it returns. This is how mp3 export chains a transcode without a
+// second read of the project or a race against the writer.
+func (s *Session) RenderThen(path string, then func() error, label string) {
+	s.execMu.Lock()
+	snap := s.snapshotLocked()
+	s.execMu.Unlock()
+	if snap == nil {
+		return
+	}
+	from := 0.0
+	to := snap.Length()
+	if snap.Loop.Enabled && snap.Loop.End > snap.Loop.Start {
+		from, to = snap.Loop.Start, snap.Loop.End
+	}
+	s.SetNotice("Rendering " + filepath.Base(label) + " …")
+	go func() {
+		sec, err := audio.RenderOffline(snap, s.reg, from, to, path)
+		if err != nil {
+			s.SetNotice("Render failed: " + err.Error())
+			s.Logf("error", "render %s: %v", path, err)
+			return
+		}
+		if err := then(); err != nil {
+			s.SetNotice("Export failed: " + err.Error())
+			s.Logf("error", "export %s: %v", label, err)
+			if s.Notify != nil {
+				s.Notify()
+			}
+			return
+		}
+		s.SetNotice(fmt.Sprintf("Rendered %.1fs to %s", sec, filepath.Base(label)))
+		s.Logf("agent", "Rendered %s (%.1fs)", label, sec)
+		if s.Notify != nil {
+			s.Notify()
+		}
+	}()
+}

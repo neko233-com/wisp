@@ -102,3 +102,4 @@
 {"id":"76d5029e26b718840746b59d8d264520","time":"2026-12-10T02:26:26.7166069Z","action":"evidence","change":"2026-12-10-release-0.4.2","details":"ev-001 log"}
 {"id":"af6bcc16f1eb8a03d56ee33bd484abb3","time":"2026-12-10T02:26:26.886836Z","action":"evidence","change":"2026-12-10-release-0.4.2","details":"ev-002 audio"}
 {"id":"1c5a6ccda4e6dc26a110d47c233717dd","time":"2026-12-10T02:26:27.153573Z","action":"archived","change":"2026-12-10-release-0.4.2","agent":"agent","details":"2026-12-10-release-0.4.2"}
+{"id":"c91310c81c164485bd7d96ca60987333","time":"2026-12-10T05:25:10.2126891Z","action":"proposed","change":"2026-12-10-editing-layer","details":"editing"}

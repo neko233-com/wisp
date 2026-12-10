@@ -237,6 +237,27 @@ func (a *App) drawChannel(p *ui.Painter, r ui.Rect, t *model.Track) {
 	}
 	drawText(p, r.X+10, r.Y+r.H-74, truncate(chain, 18), 8.5, colFaint)
 
+	// Sends: one line, because a strip that hides its routing is the thing you
+	// only notice when the mix sounds wrong.
+	if len(t.Sends) > 0 {
+		line := ""
+		for i, sn := range t.Sends {
+			if i > 0 {
+				line += " · "
+			}
+			name := sn.Target
+			if dst := a.S.Project().Track(sn.Target); dst != nil {
+				name = truncate(dst.Name, 9)
+			}
+			tag := ""
+			if sn.Pre {
+				tag = "pre "
+			}
+			line += fmt.Sprintf("%s%s %.0f%%", tag, name, sn.Level*100)
+		}
+		drawText(p, r.X+10, r.Y+r.H-86, truncate("→ "+line, 22), 8.5, colAccent)
+	}
+
 	by := r.Y + r.H - 30
 	a.chip(p, ui.Rect{X: r.X + 10, Y: by, W: 26, H: 20}, "M", t.Mute, colWarn)
 	a.chip(p, ui.Rect{X: r.X + 40, Y: by, W: 26, H: 20}, "S", t.Solo, colAccent)
@@ -320,12 +341,29 @@ func (a *App) mixerInput(el ui.Element, bounds ui.Rect) {
 			if !a.isDragging() {
 				s.SelectTrack(t.ID)
 				relY := y - 6
-				if relY > 60 && relY < bounds.H-20 {
+				switch {
+				case relY > 46 && relY < 62:
+					// The pan bar: a click sets pan, a drag keeps following.
+					a.dragKind = "pan"
+					a.dragID = t.ID
+				case relY > 62 && relY < bounds.H-20:
 					a.dragKind = "fader"
 					a.dragID = t.ID
 				}
 			}
 		}
+	}
+	if a.dragKind == "pan" {
+		t := s.Project().Track(a.dragID)
+		if t == nil {
+			a.dragKind = ""
+			return
+		}
+		stripX := bounds.X + 10 + float32(idx)*w
+		panW := w - 10 - 20
+		p := ((x - (stripX + 10)) / panW) * 2
+		t.Pan = float64(math.Max(-1, math.Min(1, float64(p))))
+		s.Touch()
 	}
 	if a.dragKind == "fader" {
 		t := s.Project().Track(a.dragID)

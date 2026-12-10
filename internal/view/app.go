@@ -12,6 +12,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 	"github.com/neko233-com/wisp/internal/demo"
+	"github.com/neko233-com/wisp/internal/formats"
 	"github.com/neko233-com/wisp/internal/library"
 	"github.com/neko233-com/wisp/internal/model"
 	"github.com/neko233-com/wisp/internal/session"
@@ -47,11 +48,13 @@ type App struct {
 	LibBusy bool
 	LibAt   time.Time
 
-	dragKind  string // "", "clip", "fader", "pan", "playhead", "note"
-	dragID    string
-	dragStart float64
-	dragValue float64
-	dragAxis  float32
+	dragKind   string // "", "clip", "fader", "pan", "playhead", "note"
+	dragID     string
+	dragTrack  string // track the dragged clip started on
+	dragTarget string // track the pointer is over while dragging a clip
+	dragStart  float64
+	dragValue  float64
+	dragAxis   float32
 
 	pianoClip string
 	pianoNote int
@@ -119,10 +122,72 @@ func (a *App) shortcuts(c *ui.Context) {
 	c.OnWindowShortcut(ui.Cmd, ui.KeyR, func() { a.renderProject() })
 	c.OnWindowShortcut(ui.Cmd, ui.KeyK, func() {
 		a.CmdFocus = true
-		a.S.SetNotice("Command: state | demo.load | track.add | clip.add | note.add | fx.add | transport.play")
+		a.S.SetNotice("Command: state | demo.load | track.add | clip.add | clip.split | fx.add | transport.play")
+	})
+	// Clip editing keys. They are plain keys, so they only fire on the arrange
+	// tab and never while the command box has focus.
+	c.OnWindowShortcut(0, ui.KeyS, func() {
+		if a.CmdFocus || a.Tab != 0 {
+			return
+		}
+		a.splitSelection()
+	})
+	c.OnWindowShortcut(ui.Cmd, ui.KeyD, func() {
+		if a.CmdFocus || a.Tab != 0 {
+			return
+		}
+		a.duplicateSelection()
+	})
+	c.OnWindowShortcut(0, ui.KeyDelete, func() {
+		if a.CmdFocus {
+			return
+		}
+		t, c := a.S.SelectedTrack(), a.S.SelectedClip()
+		if t == nil || c == nil {
+			return
+		}
+		if err := a.S.DeleteClip(t.ID, c.ID); err != nil {
+			a.S.SetNotice(err.Error())
+		}
 	})
 	c.OnWindowShortcut(0, ui.KeyEscape, func() { a.CmdFocus = false })
 	c.OnWindowShortcut(0, ui.KeyTab, func() { a.Tab = (a.Tab + 1) % 4 })
+}
+
+// splitSelection cuts the selected clip at the playhead. A cut at either end
+// is a no-op with a message instead of a silent no-op.
+func (a *App) splitSelection() {
+	t, c := a.S.SelectedTrack(), a.S.SelectedClip()
+	if t == nil || c == nil {
+		a.S.SetNotice("select a clip first")
+		return
+	}
+	beat := a.S.Engine().Beat()
+	if beat <= c.Start || beat >= c.End() {
+		a.S.SetNotice("playhead must sit inside the selected clip to split")
+		return
+	}
+	right, err := a.S.SplitClip(t.ID, c.ID, beat)
+	if err != nil {
+		a.S.SetNotice(err.Error())
+		return
+	}
+	a.S.SelectClip(t.ID, right.ID)
+}
+
+// duplicateSelection drops a copy of the clip right after it.
+func (a *App) duplicateSelection() {
+	t, c := a.S.SelectedTrack(), a.S.SelectedClip()
+	if t == nil || c == nil {
+		a.S.SetNotice("select a clip first")
+		return
+	}
+	dup, err := a.S.DuplicateClip(t.ID, c.ID, c.End())
+	if err != nil {
+		a.S.SetNotice(err.Error())
+		return
+	}
+	a.S.SelectClip(t.ID, dup.ID)
 }
 
 func (a *App) saveProject(mode string) {
@@ -153,6 +218,21 @@ func (a *App) saveProject(mode string) {
 func (a *App) renderProject() {
 	path := filepath.Join(exportDir(), strings.ReplaceAll(a.S.Project().Name, " ", "_")+".wav")
 	a.S.RenderAsync(path)
+}
+
+// renderMP3 renders through wav and transcodes with ffmpeg. The wav is removed
+// so the export folder holds one delivered file, not a leftover master.
+func (a *App) renderMP3() {
+	if formats.FFmpeg() == "" {
+		a.S.SetNotice(formats.ErrNoFFmpeg.Error())
+		return
+	}
+	base := filepath.Join(exportDir(), strings.ReplaceAll(a.S.Project().Name, " ", "_"))
+	wav, mp3 := base+".tmp.wav", base+".mp3"
+	a.S.RenderThen(wav, func() error {
+		defer os.Remove(wav)
+		return formats.ToMP3(wav, mp3)
+	}, mp3)
 }
 
 func (a *App) sidebar(c *ui.Context) {
@@ -323,6 +403,7 @@ func (a *App) transport(c *ui.Context) {
 			path := filepath.Join(exportDir(), strings.ReplaceAll(s.Project().Name, " ", "_")+".wav")
 			s.RenderAsync(path)
 		})
+		a.pillButton(c, "MP3", false, func() { a.renderMP3() })
 	})
 }
 

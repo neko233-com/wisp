@@ -130,8 +130,18 @@ transport.play | transport.pause | transport.stop | transport.seek <beat>
 bpm.set <bpm>                          loop.set <enabled> <start> <end>
 track.add <name> [midi|audio|bus]      track.remove <id>
 clip.add <track> <start> <length>      clip.delete <clip>
+clip.split <track> <clip> <beat>       clip.duplicate <track> <clip> <at>
+clip.move <track> <clip> <to track> <start>
+clip.bounce <track> <clip>             # freeze to audio, undo brings the notes back
 note.add <track> <clip> <key> <start> <length> <vel>
+note.set <track> <clip> <index> [--key --start --length --vel]   note.delete <track> <clip> <index>
 fx.add <target> <plugin>               fx.remove <target> <index>
+fx.param <target> <index> <name> <value>   fx.mix <target> <index> <value>
+send.add <track> <bus> <level>         send.remove <track> <index>
+automation.set <track> <param> <beat> <value>   automation.clear <track> <param>
+timesig.set <num> <den>                master.gain <value>
+track.duplicate <track>                track.move <track> <index>
+render <project> -o out.mp3            # mp3 needs ffmpeg; WISP_FFMPEG names it
 demo.list | demo.load <id>
 project.new | project.open <path> | project.save <path> | project.render <path>
 project.import <path> <track>          plugin.list | plugin.scan

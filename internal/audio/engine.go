@@ -158,6 +158,9 @@ func signature(p *model.Project) string {
 	fmt.Fprintf(&b, "%d|%.3f|%d|%v|%.2f|%.2f|", p.SampleRate, p.BPM, p.TimeSigNum, p.Loop, p.Loop.Start, p.Loop.End)
 	for _, t := range p.Tracks {
 		fmt.Fprintf(&b, "T%s:%s:%s:%s:%d|", t.ID, t.Kind, t.ParentID, t.Instrument.Plugin, len(t.FX))
+		for _, s := range t.Sends {
+			fmt.Fprintf(&b, "S%s:%v|", s.Target, s.Pre)
+		}
 		for _, c := range t.Clips {
 			fmt.Fprintf(&b, "C%s:%.3f:%.3f:%.3f:%d:%v|", c.ID, c.Start, c.Length, c.Offset, len(c.Notes), c.Loop)
 		}
@@ -196,6 +199,14 @@ func (g *graph) update(p *model.Project) {
 			for k, v := range t.Instrument.Params {
 				gt.inst.SetParam(k, v)
 			}
+		}
+		// Sends keep their atomics: the graph is rebuilt only when the send list
+		// itself changes, not when a send fader moves.
+		for i := range gt.sends {
+			if i >= len(t.Sends) {
+				break
+			}
+			gt.sends[i].level.Set(t.Sends[i].Level)
 		}
 	}
 	for i := range g.masterFX {
@@ -292,6 +303,27 @@ func (e *Engine) build(p *model.Project, reuse bool) *graph {
 		for i, slot := range t.FX {
 			gt.fx = append(gt.fx, e.node(t.ID, i, slot))
 		}
+		// A send targets a bus, and a bus does not send to itself. Anything else
+		// is a project error worth naming rather than a silent no-op.
+		for _, s := range t.Sends {
+			if t.Kind == model.TrackBus {
+				// Buses are mixed after tracks; a bus-to-bus send would depend on
+				// track order and land a block late. Refuse it by name.
+				errs = append(errs, fmt.Sprintf("%s: a bus cannot send to %q", t.Name, s.Target))
+				continue
+			}
+			idx, ok := busIndex[s.Target]
+			if !ok {
+				errs = append(errs, fmt.Sprintf("%s: send to %q which is not a bus", t.Name, s.Target))
+				continue
+			}
+			if idx == gt.parent {
+				// Already routed there as the parent: a second send at full level
+				// would silently double the track.
+				errs = append(errs, fmt.Sprintf("%s: send duplicates its parent bus %q", t.Name, s.Target))
+			}
+			gt.sends = append(gt.sends, gsend{target: idx, pre: s.Pre, level: newF64(s.Level)})
+		}
 		gt.buf = make([]float32, 4096*2)
 		g.tracks = append(g.tracks, gt)
 	}
@@ -386,12 +418,23 @@ type gtrack struct {
 	parent int
 	clips  []*gclip
 	fx     []*fxNode
+	sends  []gsend
 	inst   sound.Instrument
 	env    atomic.Pointer[map[string]*model.Envelope]
 	buf    []float32
+	pre    []float32 // pre-fader tap, only filled when a pre send exists
 	events []noteEvent
 	peakL  atomic.Uint32
 	peakR  atomic.Uint32
+}
+
+// gsend is an aux send to a bus. Level lives behind an atomic pointer so a fader
+// move on a send never rebuilds the graph; a new or retargeted send changes the
+// signature and does.
+type gsend struct {
+	target int
+	pre    bool
+	level  *f64
 }
 
 type gclip struct {
@@ -605,7 +648,16 @@ func (g *graph) render(start int64, frames int, out []float32) {
 		}
 		t.render(g, start, frames)
 		t.applyFX(g, frames)
+		if t.hasPreSend() {
+			// Tap after the inserts, before the fader: that is what "pre" means
+			// to a send, and doing it here keeps the post path unchanged.
+			if len(t.pre) < frames*2 {
+				t.pre = make([]float32, frames*2)
+			}
+			copy(t.pre[:frames*2], t.buf[:frames*2])
+		}
 		t.level(g, start, frames)
+		t.send(g, frames)
 		t.mixTo(g, frames, out)
 	}
 	for _, t := range g.tracks {
@@ -689,6 +741,45 @@ func (t *gtrack) mixTo(g *graph, frames int, out []float32) {
 	}
 	for i := 0; i < frames*2; i++ {
 		out[i] += t.buf[i]
+	}
+}
+
+func (t *gtrack) hasPreSend() bool {
+	for _, s := range t.sends {
+		if s.pre && s.level.Get() > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// send copies the track into every bus it feeds. Post-send reads the fader
+// output; pre-send reads the tap taken before the fader. The source is never
+// changed, so a send adds a path, not a division of the existing one.
+func (t *gtrack) send(g *graph, frames int) {
+	if len(t.sends) == 0 {
+		return
+	}
+	for _, s := range t.sends {
+		if s.target < 0 || s.target >= len(g.tracks) {
+			continue
+		}
+		lvl := s.level.Get()
+		if lvl <= 0 {
+			continue
+		}
+		src := t.buf
+		if s.pre {
+			if len(t.pre) < frames*2 {
+				continue
+			}
+			src = t.pre
+		}
+		dst := g.tracks[s.target].buf
+		l := float32(lvl)
+		for i := 0; i < frames*2; i++ {
+			dst[i] += src[i] * l
+		}
 	}
 }
 

@@ -46,7 +46,26 @@ formats: .wisp (native), .rpp (Reaper), .mid/.midi (SMF), .als (Ableton),
 commands accept the same names as the GUI console and the agent bridge, e.g.
   wisp exec song.wisp bpm.set --arg bpm=128 --save
   wisp exec song.wisp track.add --arg name=Bass --arg kind=midi --save
+  wisp exec song.wisp clip.split --arg track=trk-1 --arg clip=clp-2 --arg at=8 --save
+  wisp exec song.wisp send.add --arg track=trk-1 --arg target=trk-9 --arg level=0.4 --save
   wisp exec song.wisp state
+
+editing (all take --save to write the project back):
+  clip.split <track> <clip> <at beat>     clip.duplicate <track> <clip> <at>
+  clip.move <track> <clip> <to track> <start>
+  clip.resize <track> <clip> <length>     clip.set <track> <clip> [--gain --fadein ...]
+  clip.bounce <track> <clip>              freeze to audio; undo restores the notes
+  note.list <track> <clip>                note.set <track> <clip> <index> [--key --start ...]
+  note.delete <track> <clip> <index>
+  fx.param <target> <index> <name> <value>  fx.mix <target> <index> <value>
+  fx.bypass <target> <index> <on|off>     instrument.set <track> <plugin>
+  send.add <track> <target bus> <level>   send.set <track> <index> [--level --pre]
+  send.remove <track> <index>
+  automation.set <track> <param> <beat> <value>   automation.remove <track> <param> <beat>
+  automation.clear <track> <param>
+  timesig.set <num> <den>                 master.gain <value>
+  track.duplicate <track>                 track.move <track> <index>
+  track.flag <track> <mute|solo|arm> <on|off>   track.mix <track> [--volume --pan]
 
 the sample library is separate from the binary: it lives in a public GitHub
 repo and is downloaded on demand, never bundled.
@@ -400,10 +419,24 @@ func cmdRender(args []string, out, errw io.Writer) int {
 		fmt.Fprintf(errw, "wisp render: %v\n", err)
 		return 1
 	}
-	sec, err := s.Export(target)
+	// mp3 is a delivery format, not an engine feature: render the wav, then
+	// transcode it. A missing ffmpeg is a clear error, never a silent wav.
+	mp3 := strings.EqualFold(filepath.Ext(target), ".mp3")
+	wavTarget := target
+	if mp3 {
+		wavTarget = strings.TrimSuffix(target, filepath.Ext(target)) + ".tmp.wav"
+		defer os.Remove(wavTarget)
+	}
+	sec, err := s.Export(wavTarget)
 	if err != nil {
 		fmt.Fprintf(errw, "wisp render: %v\n", err)
 		return 1
+	}
+	if mp3 {
+		if err := formats.ToMP3(wavTarget, target); err != nil {
+			fmt.Fprintf(errw, "wisp render: %v\n", err)
+			return 1
+		}
 	}
 	info, _ := os.Stat(target)
 	mb := 0.01

@@ -33,6 +33,10 @@ func (s *Session) exec(name string, args map[string]any) (string, error) {
 	if args == nil {
 		args = map[string]any{}
 	}
+	// Edit commands (clip, note, fx, send, automation, track) live in edits.go.
+	if out, err, handled := s.execEdits(name, args); handled {
+		return out, err
+	}
 	switch strings.ToLower(strings.TrimSpace(name)) {
 	case "state", "status":
 		return s.stateJSON(), nil

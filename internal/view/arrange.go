@@ -76,7 +76,26 @@ func (a *App) arrangeToolbar(c *ui.Context) {
 			}
 			s.AddClip(sel.ID, math.Floor(s.Engine().Beat()), 4)
 		})
+		a.toolButton(c, "BOUNCE", func() { a.bounceSelection() })
 	})
+}
+
+// bounceSelection freezes the selected clip to audio. It runs on the UI thread
+// because the freeze edits the document: a background write would race the
+// frame that is drawing it.
+func (a *App) bounceSelection() {
+	t, c := a.S.SelectedTrack(), a.S.SelectedClip()
+	if t == nil || c == nil {
+		a.S.SetNotice("select a clip first")
+		return
+	}
+	out, err := a.S.BounceClip(t.ID, c.ID)
+	if err != nil {
+		a.S.SetNotice("Bounce failed: " + err.Error())
+		return
+	}
+	a.S.SelectClip(t.ID, out.ID)
+	a.S.SetNotice("Bounced " + c.Name)
 }
 
 func (a *App) zoomBy(f float64) {
@@ -358,6 +377,7 @@ func (a *App) arrangeInput(el ui.Element, bounds ui.Rect) {
 	s := a.S
 	x, y, over := el.PointerPosition()
 	if !over && !el.Pressed() {
+		a.endClipDrag()
 		a.dragKind = ""
 		return
 	}
@@ -380,6 +400,14 @@ func (a *App) arrangeInput(el ui.Element, bounds ui.Rect) {
 	}
 	if a.dragKind == "playhead" && !pressed {
 		a.dragKind = ""
+	}
+	if a.dragKind == "clip" && !pressed {
+		// A dropped clip crosses to the track under the pointer; the horizontal
+		// position was already applied while dragging, so the move only has to
+		// re-parent it.
+		a.endClipDrag()
+		a.dragKind = ""
+		return
 	}
 
 	if !pressed {
@@ -428,6 +456,8 @@ func (a *App) arrangeInput(el ui.Element, bounds ui.Rect) {
 					s.SelectClip(t.ID, c.ID)
 					a.dragKind = "clip"
 					a.dragID = c.ID
+					a.dragTrack = t.ID
+					a.dragTarget = t.ID
 					a.dragStart = beat
 					a.dragValue = c.Start
 					a.dragAxis = float32(x - x0)
@@ -443,11 +473,17 @@ func (a *App) arrangeInput(el ui.Element, bounds ui.Rect) {
 		a.dragKind = "none"
 	}
 
-	// Drag a clip horizontally, snapped to a sixteenth.
+	// Drag a clip horizontally, snapped to a sixteenth. The track under the
+	// pointer is remembered so the drop can re-parent it.
 	if a.dragKind == "clip" {
-		t := s.SelectedTrack()
+		t := s.Project().Track(a.dragTrack)
 		if t == nil {
 			return
+		}
+		if trackIdx >= 0 && trackIdx < len(s.Project().Tracks) {
+			if over := s.Project().Tracks[trackIdx]; over.Kind != model.TrackBus {
+				a.dragTarget = over.ID
+			}
 		}
 		for _, c := range t.Clips {
 			if c.ID != a.dragID {
@@ -464,6 +500,33 @@ func (a *App) arrangeInput(el ui.Element, bounds ui.Rect) {
 				s.Touch()
 			}
 		}
+	}
+}
+
+// endClipDrag re-parents a clip that was dropped on another track. A drop on
+// the source track, or an invalid target, leaves the clip where it is.
+func (a *App) endClipDrag() {
+	s := a.S
+	src, target := a.dragTrack, a.dragTarget
+	a.dragTrack, a.dragTarget = "", ""
+	if a.dragKind != "clip" || src == "" || target == "" || src == target {
+		return
+	}
+	t := s.Project().Track(src)
+	if t == nil {
+		return
+	}
+	for _, c := range t.Clips {
+		if c.ID != a.dragID {
+			continue
+		}
+		start := c.Start
+		if err := s.MoveClip(src, c.ID, target, start); err != nil {
+			s.SetNotice(err.Error())
+			return
+		}
+		s.SelectClip(target, c.ID)
+		return
 	}
 }
 

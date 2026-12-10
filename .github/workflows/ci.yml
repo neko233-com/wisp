@@ -40,6 +40,25 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "cli failed" }
           Write-Host $v
 
+      - name: Portable zip is reproducible
+        shell: pwsh
+        run: |
+          # Two builds in one runner must agree, or the checksum published with a
+          # release describes nothing a rebuild could ever match. Timestamps and
+          # entry order are fixed in tools/package.ps1; this proves it holds.
+          $version = (Get-Content mygo.json -Raw | ConvertFrom-Json).version
+          $zip = "build/wisp-$version-win64-portable.zip"
+          $cli = "build/windows-amd64/cli/wisp.exe"
+          $zipBefore = (Get-FileHash $zip -Algorithm SHA256).Hash
+          $cliBefore = (Get-FileHash $cli -Algorithm SHA256).Hash
+          pwsh -NoProfile -File tools/package.ps1
+          $zipAfter = (Get-FileHash $zip -Algorithm SHA256).Hash
+          $cliAfter = (Get-FileHash $cli -Algorithm SHA256).Hash
+          if ($zipBefore -ne $zipAfter) { throw "portable zip changed between builds: $zipBefore -> $zipAfter" }
+          if ($cliBefore -ne $cliAfter) { throw "cli changed between builds: $cliBefore -> $cliAfter" }
+          Write-Host "zip reproducible: $zipAfter"
+          Write-Host "cli reproducible: $cliAfter"
+
       - name: Website scripts parse
         shell: pwsh
         run: |

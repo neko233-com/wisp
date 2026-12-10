@@ -119,7 +119,7 @@
     "end.kicker": "Start",
     "end.h2": "Install one and open a project",
     "end.fine":
-      "Free · 0.4.1 · Windows amd64 · UI and engine share one codebase; cross-platform by design, verified on Windows only",
+      "Free · 0.4.2 · Windows amd64 · UI and engine share one codebase; cross-platform by design, verified on Windows only",
 
     "foot.src": "Source",
     "foot.lib": "Library",
@@ -230,3 +230,4 @@
     start();
   }
 })();
+

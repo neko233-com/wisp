@@ -1,43 +1,45 @@
 {
-  "version": "0.4.1",
+  "version": "0.4.2",
   "released": "2026-12-10",
   "note": "Sources are tried in order of measured latency; the first reachable one wins.",
   "files": {
     "setup": {
       "label": "Windows installer",
-      "name": "wisp-setup-0.4.1-amd64.exe",
+      "name": "wisp-setup-0.4.2-amd64.exe",
       "size": "4.58 MB",
       "note": "Start Menu entry, uninstaller, per-user install",
       "sources": [
         {
           "id": "cf",
           "label": "Cloudflare CDN",
-          "url": "download/wisp-setup-0.4.1-amd64.exe"
+          "url": "download/wisp-setup-0.4.2-amd64.exe"
         },
         {
           "id": "github",
           "label": "GitHub Releases",
-          "url": "https://github.com/neko233-com/wisp/releases/download/v0.4.1/wisp-setup-0.4.1-amd64.exe"
+          "url": "https://github.com/neko233-com/wisp/releases/download/v0.4.2/wisp-setup-0.4.2-amd64.exe"
         }
-      ]
+      ],
+      "sha256": "1c881c5b0da18410cda0388573529a81418c6a188afe2d3b5141407d7ae4f4f3"
     },
     "portable": {
       "label": "Portable zip",
-      "name": "wisp-0.4.1-win64-portable.zip",
+      "name": "wisp-0.4.2-win64-portable.zip",
       "size": "9.00 MB",
       "note": "Wisp.exe + cli\\wisp.exe + plugins + three demos, no install",
       "sources": [
         {
           "id": "cf",
           "label": "Cloudflare CDN",
-          "url": "download/wisp-0.4.1-win64-portable.zip"
+          "url": "download/wisp-0.4.2-win64-portable.zip"
         },
         {
           "id": "github",
           "label": "GitHub Releases",
-          "url": "https://github.com/neko233-com/wisp/releases/download/v0.4.1/wisp-0.4.1-win64-portable.zip"
+          "url": "https://github.com/neko233-com/wisp/releases/download/v0.4.2/wisp-0.4.2-win64-portable.zip"
         }
-      ]
+      ],
+      "sha256": "1cbd7ed956c461b47c67acc8fbe4e6b0d83c91756d296ad7329e1698ca1bf54c"
     },
     "cli": {
       "label": "Agent CLI",
@@ -53,9 +55,10 @@
         {
           "id": "github",
           "label": "GitHub Releases",
-          "url": "https://github.com/neko233-com/wisp/releases/download/v0.4.1/wisp.exe"
+          "url": "https://github.com/neko233-com/wisp/releases/download/v0.4.2/wisp.exe"
         }
-      ]
+      ],
+      "sha256": "17a2b3a909f62dd40b623603154277429366c8c8ac14d892f33b1c5e155f2367"
     }
   }
 }

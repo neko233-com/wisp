@@ -6,7 +6,7 @@
 <title>Wisp — agent 原生的音频工作站</title>
 <meta name="description" content="Wisp 是对标 Reaper 的音频工作站：Go 引擎 + MyGo 原生 GPU 界面，时间线、混音、MIDI、插件目录、离线渲染；每个动作同时也是一条命令。Windows amd64。">
 <meta name="theme-color" content="#fbfbfa">
-<meta property="og:title" content="Wisp 0.4.1 — agent 原生的音频工作站">
+<meta property="og:title" content="Wisp 0.4.2 — agent 原生的音频工作站">
 <meta property="og:description" content="人和 agent 共用同一个工程：窗口、HTTP 桥、wisp CLI 走同一份代码，共享同一份 undo。">
 <meta property="og:image" content="https://wisp.neko233.com/assets/preview.png">
 <meta property="og:image:width" content="1480">
@@ -17,7 +17,7 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Wisp 0.4.1 — agent 原生的音频工作站">
+<meta name="twitter:title" content="Wisp 0.4.2 — agent 原生的音频工作站">
 <meta name="twitter:description" content="Go 引擎 + MyGo 原生 GPU 界面；每个动作同时也是一条命令。">
 <meta name="twitter:image" content="https://wisp.neko233.com/assets/preview.png">
 <link rel="canonical" href="https://wisp.neko233.com/">
@@ -30,9 +30,9 @@
   "name": "Wisp",
   "applicationCategory": "MultimediaApplication",
   "operatingSystem": "Windows 10, Windows 11 (x64)",
-  "softwareVersion": "0.4.1",
+  "softwareVersion": "0.4.2",
   "url": "https://wisp.neko233.com/",
-  "downloadUrl": "https://wisp.neko233.com/download/wisp-setup-0.4.1-amd64.exe",
+  "downloadUrl": "https://wisp.neko233.com/download/wisp-setup-0.4.2-amd64.exe",
   "fileSize": "4.58 MB",
   "license": "https://github.com/neko233-com/wisp",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
@@ -46,7 +46,7 @@
   <a class="brand" href="/">
     <img src="assets/mark.svg" alt="" width="26" height="26">
     <span class="name">Wisp</span>
-    <span class="ver">0.4.1</span>
+    <span class="ver">0.4.2</span>
   </a>
   <nav>
     <a href="#views" data-i18n="nav.views">视图</a>
@@ -78,11 +78,11 @@
       </div>
 
       <div class="dl-actions">
-        <a id="dl-primary" class="btn primary" href="download/wisp-setup-0.4.1-amd64.exe" download>
+        <a id="dl-primary" class="btn primary" href="download/wisp-setup-0.4.2-amd64.exe" download>
           <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 2v8m0 0 3-3m-3 3L5 7M3 13h10"/></svg>
           <span id="dl-text" data-i18n="dl.download">下载 Windows x64</span>
         </a>
-        <a class="btn ghost" href="https://github.com/neko233-com/wisp/releases/tag/v0.4.1" target="_blank" rel="noopener" data-i18n="dl.all">所有版本与文件</a>
+        <a class="btn ghost" href="https://github.com/neko233-com/wisp/releases/tag/v0.4.2" target="_blank" rel="noopener" data-i18n="dl.all">所有版本与文件</a>
       </div>
 
       <p class="probe-line">
@@ -253,14 +253,14 @@ wisp library list</code></pre>
         <button role="tab" data-form="cli" aria-selected="false" data-i18n="dl.tab.cli">Agent CLI</button>
       </div>
       <div class="dl-actions">
-        <a id="dl-primary-2" class="btn primary" href="download/wisp-setup-0.4.1-amd64.exe" download>
+        <a id="dl-primary-2" class="btn primary" href="download/wisp-setup-0.4.2-amd64.exe" download>
           <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 2v8m0 0 3-3m-3 3L5 7M3 13h10"/></svg>
           <span id="dl-text-2" data-i18n="dl.download">下载 Windows x64</span>
         </a>
         <a class="btn ghost" href="https://github.com/neko233-com/wisp" target="_blank" rel="noopener" data-i18n="dl.source">源码</a>
       </div>
       <p class="fine hash" id="dl-hash-2" aria-live="polite"></p>
-      <p class="fine" data-i18n="end.fine">免费 · 0.4.1 · Windows amd64 · 界面与引擎同源，跨平台但当前只验证 Windows</p>
+      <p class="fine" data-i18n="end.fine">免费 · 0.4.2 · Windows amd64 · 界面与引擎同源，跨平台但当前只验证 Windows</p>
     </div>
   </section>
 </main>
@@ -268,13 +268,13 @@ wisp library list</code></pre>
 <footer>
   <div class="foot-left">
     <img src="assets/mark.svg" alt="" width="20" height="20">
-    <span>Wisp 0.4.1 · CGO_ENABLED=0</span>
+    <span>Wisp 0.4.2 · CGO_ENABLED=0</span>
   </div>
   <div class="links">
     <a href="https://github.com/neko233-com/wisp" target="_blank" rel="noopener" data-i18n="foot.src">源码</a>
     <a href="https://github.com/neko233-com/wisp-open-library" target="_blank" rel="noopener" data-i18n="foot.lib">素材库</a>
     <a href="https://github.com/neko233-com/OpenAgentRule" target="_blank" rel="noopener" data-i18n="foot.rules">开发规范</a>
-    <a href="https://github.com/neko233-com/wisp/releases/tag/v0.4.1" target="_blank" rel="noopener" data-i18n="foot.rel">发布记录</a>
+    <a href="https://github.com/neko233-com/wisp/releases/tag/v0.4.2" target="_blank" rel="noopener" data-i18n="foot.rel">发布记录</a>
   </div>
 </footer>
 
@@ -282,5 +282,6 @@ wisp library list</code></pre>
 <script src="app.js"></script>
 </body>
 </html>
+
 
 

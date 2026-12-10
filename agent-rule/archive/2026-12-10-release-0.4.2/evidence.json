@@ -1,0 +1,22 @@
+{
+  "items": [
+    {
+      "id": "ev-001",
+      "type": "log",
+      "path": "evidence/001.log",
+      "original_name": "release-0.4.2.log",
+      "sha256": "d016e960e81257187a60952b8680868b3fa03209f0d8dec90cace551d1d9da1b",
+      "description": "v0.4.2 published with SHA256SUMS; zip rebuilds identically in CI; CDN and release share every hash; audit green.",
+      "added_at": "2026-12-10T02:26:26.6694867Z"
+    },
+    {
+      "id": "ev-002",
+      "type": "audio",
+      "path": "evidence/002.mp3",
+      "original_name": "demo-cinematic-drift.mp3",
+      "sha256": "fd97e86a3b2fff0e2f0b2c9b7dfaffdca43affa58db1ba81de916097cd721c38",
+      "description": "Excerpt still served by the 0.4.2 deploy; the engine that renders it did not change.",
+      "added_at": "2026-12-10T02:26:26.8121084Z"
+    }
+  ]
+}

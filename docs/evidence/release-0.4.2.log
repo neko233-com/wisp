@@ -1,0 +1,21 @@
+# 0.4.2 release, 2026-12-10T10:26:24.9637620+08:00
+release v0.4.2 (run 48454994667 success), four assets:
+  SHA256SUMS  267 B  sha256:5ee8d9761be69eb42c9b3559a3280f8ed6f8025d6c3fd68967aa0bc3538fd7a0
+  wisp-0.4.2-win64-portable.zip  9435706 B  sha256:1cbd7ed956c461b47c67acc8fbe4e6b0d83c91756d296ad7329e1698ca1bf54c
+  wisp-setup-0.4.2-amd64.exe  4798362 B  sha256:1c881c5b0da18410cda0388573529a81418c6a188afe2d3b5141407d7ae4f4f3
+  wisp.exe  7689216 B  sha256:17a2b3a909f62dd40b623603154277429366c8c8ac14d892f33b1c5e155f2367
+
+reproducibility: ci 48456201724 step 'Portable zip is reproducible' passed
+  local zip twice: 7d7df723a9e8b6096a467902c63ebc4f5e7d3297e04756595ac9734004433ce7
+  ci-built zip:    1cbd7ed956c461b47c67acc8fbe4e6b0d83c91756d296ad7329e1698ca1bf54c (toolchain differs, bytes differ)
+  ci-built cli:    17a2b3a909f62dd40b623603154277429366c8c8ac14d892f33b1c5e155f2367
+  local cli on the same commit: a8762329e83d93f89c749021bbf4836150626001404b4748b5a7e6db49cf9a16
+
+cdn equals release (sha256):
+  wisp-setup-0.4.2-amd64.exe  1c881c5b0da18410cda0388573529a81418c6a188afe2d3b5141407d7ae4f4f3
+  wisp-0.4.2-win64-portable.zip  1cbd7ed956c461b47c67acc8fbe4e6b0d83c91756d296ad7329e1698ca1bf54c
+  wisp.exe  17a2b3a909f62dd40b623603154277429366c8c8ac14d892f33b1c5e155f2367
+  /download/SHA256SUMS 200 267 B
+
+site-audit 390/768/1440: OK overflow -15; --lang en: OK, 0 empty nodes
+index.html carries 0.4.2 in 11 places; sources.json names v0.4.2 assets with sha256

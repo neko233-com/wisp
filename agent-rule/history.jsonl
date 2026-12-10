@@ -98,3 +98,7 @@
 {"id":"31f3f9a33e8e8c5ba31400f3abf1a1e7","time":"2026-12-09T17:41:18.3876574Z","action":"evidence","change":"2026-12-10-tag-align","details":"ev-001 log"}
 {"id":"e82feef9c7a52cbaebbf6185385f1bfa","time":"2026-12-09T17:41:18.7039872Z","action":"evidence","change":"2026-12-10-tag-align","details":"ev-002 audio"}
 {"id":"4b809d5e7f122e6031508dc8db0aa3c9","time":"2026-12-09T17:41:19.0101045Z","action":"archived","change":"2026-12-10-tag-align","agent":"agent","details":"2026-12-10-tag-align"}
+{"id":"fe14d6fed01795b22b9cb4c8b2049b65","time":"2026-12-10T02:26:02.6542327Z","action":"proposed","change":"2026-12-10-release-0.4.2","details":"release"}
+{"id":"76d5029e26b718840746b59d8d264520","time":"2026-12-10T02:26:26.7166069Z","action":"evidence","change":"2026-12-10-release-0.4.2","details":"ev-001 log"}
+{"id":"af6bcc16f1eb8a03d56ee33bd484abb3","time":"2026-12-10T02:26:26.886836Z","action":"evidence","change":"2026-12-10-release-0.4.2","details":"ev-002 audio"}
+{"id":"1c5a6ccda4e6dc26a110d47c233717dd","time":"2026-12-10T02:26:27.153573Z","action":"archived","change":"2026-12-10-release-0.4.2","agent":"agent","details":"2026-12-10-release-0.4.2"}

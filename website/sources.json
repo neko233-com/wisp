@@ -1,50 +1,50 @@
 {
-  "version": "0.4.3",
-  "released": "2026-12-10",
+  "version": "0.4.5",
+  "released": "2026-12-11",
   "note": "Sources are tried in order of measured latency; the first reachable one wins.",
   "files": {
     "setup": {
       "label": "Windows installer",
-      "name": "wisp-setup-0.4.3-amd64.exe",
-      "size": "4.61 MB",
+      "name": "wisp-setup-0.4.5-amd64.exe",
+      "size": "4.69 MB",
       "note": "Start Menu entry, uninstaller, per-user install",
       "sources": [
         {
           "id": "cf",
           "label": "Cloudflare CDN",
-          "url": "download/wisp-setup-0.4.3-amd64.exe"
+          "url": "download/wisp-setup-0.4.5-amd64.exe"
         },
         {
           "id": "github",
           "label": "GitHub Releases",
-          "url": "https://github.com/neko233-com/wisp/releases/download/v0.4.3/wisp-setup-0.4.3-amd64.exe"
+          "url": "https://github.com/neko233-com/wisp/releases/download/v0.4.5/wisp-setup-0.4.5-amd64.exe"
         }
       ],
-      "sha256": "bf0c35b6f278c495975a8a4e9240a93104d0dcaaf209c3d045905a8965be3592"
+      "sha256": "fe5f754def33f679bc09d98839b112d94d83e7d6a3b2c7f51ecc36c1476d3561"
     },
     "portable": {
       "label": "Portable zip",
-      "name": "wisp-0.4.3-win64-portable.zip",
-      "size": "9.06 MB",
+      "name": "wisp-0.4.5-win64-portable.zip",
+      "size": "9.29 MB",
       "note": "Wisp.exe + cli\\wisp.exe + plugins + three demos, no install",
       "sources": [
         {
           "id": "cf",
           "label": "Cloudflare CDN",
-          "url": "download/wisp-0.4.3-win64-portable.zip"
+          "url": "download/wisp-0.4.5-win64-portable.zip"
         },
         {
           "id": "github",
           "label": "GitHub Releases",
-          "url": "https://github.com/neko233-com/wisp/releases/download/v0.4.3/wisp-0.4.3-win64-portable.zip"
+          "url": "https://github.com/neko233-com/wisp/releases/download/v0.4.5/wisp-0.4.5-win64-portable.zip"
         }
       ],
-      "sha256": "c57ab7c572c82379d04aacfb907f33c135a141b55b3a72b7d9516433dffec844"
+      "sha256": "cc6191f33b20ad2066ca451ebae6c61451bbeaab10e95a62626e2954e1bb166b"
     },
     "cli": {
       "label": "Agent CLI",
       "name": "wisp.exe",
-      "size": "7.40 MB",
+      "size": "7.67 MB",
       "note": "Single binary, drop next to any project",
       "sources": [
         {
@@ -55,10 +55,10 @@
         {
           "id": "github",
           "label": "GitHub Releases",
-          "url": "https://github.com/neko233-com/wisp/releases/download/v0.4.3/wisp.exe"
+          "url": "https://github.com/neko233-com/wisp/releases/download/v0.4.5/wisp.exe"
         }
       ],
-      "sha256": "24b97f59ab94f10433aa0e80020646f5a8d36ea13023a316019ffc15261eb934"
+      "sha256": "eaadfe4b91d855797a81bd38bd205a86cfdcd6be4400272fe9d58c2e3fb9b9e8"
     }
   }
 }

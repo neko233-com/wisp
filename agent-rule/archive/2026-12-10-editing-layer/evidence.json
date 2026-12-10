@@ -1,0 +1,40 @@
+{
+  "items": [
+    {
+      "id": "ev-001",
+      "type": "log",
+      "path": "evidence/001.log",
+      "original_name": "editing-layer.log",
+      "sha256": "21f02fd8d38236e905ab779937a344c9d943528ffe966651e51af9bd91df1a01",
+      "description": "checks clean at 548327a: build, cgo=0, vet, session/audio/formats tests, mygo vet.",
+      "added_at": "2026-12-10T05:30:25.7133481Z"
+    },
+    {
+      "id": "ev-002",
+      "type": "log",
+      "path": "evidence/002.log",
+      "original_name": "mp3-export.log",
+      "sha256": "8c53c42a0bf6c8263689379da4c8435331bb3a3a0b84c2ada1ef028bab4d83eb",
+      "description": "berlin-deep exported to mp3 in 30.0s, 0.69 MB, no leftover wav.",
+      "added_at": "2026-12-10T05:30:25.9319109Z"
+    },
+    {
+      "id": "ev-003",
+      "type": "screenshot",
+      "path": "evidence/003.png",
+      "original_name": "site-043-1440.png",
+      "sha256": "41d4731357cb33664160e927cf8d206fc929f37e2499c1e94596cd68e617ea2d",
+      "description": "0.4.3 deployed: form reads 4.61 MB, three tabs, canonical, overflow -15.",
+      "added_at": "2026-12-10T05:30:26.137269Z"
+    },
+    {
+      "id": "ev-004",
+      "type": "audio",
+      "path": "evidence/004.mp3",
+      "original_name": "berlin-excerpt-0.4.3.mp3",
+      "sha256": "35dd544136c89652fe1612f1f90a177b6629ff76364b4f8c4492c09d5d09514e",
+      "description": "berlin-deep rendered by the 0.4.3 engine, exported as mp3 through the new transcode path (20 s excerpt, 96k mono).",
+      "added_at": "2026-12-10T05:30:46.58465Z"
+    }
+  ]
+}

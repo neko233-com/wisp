@@ -101,9 +101,31 @@ go tool mygo build                        # package into build/
 pwsh tools/package.ps1                    # build + installer + portable zip
 ```
 
-Windows audio today uses `winmm` waveOut: 3 × 1024-frame buffers, 16-bit PCM,
-about 64 ms of latency. Everything above the backend is sample-rate agnostic; a
-WASAPI/ASIO backend is the next step, not a rewrite.
+Playback and capture go through three Windows stacks, picked in this order:
+
+| Stack | Latency | Why it is here |
+|---|---|---|
+| ASIO | the driver's own buffer, typically 3–10 ms | the interface's real driver; one client, so Wisp owns it |
+| WASAPI | 20 ms client buffer, ~22 ms measured here | the OS shared engine, on every machine |
+| waveOut | ~64 ms | the floor: hardware the other two refuse |
+
+All three are called through `syscall` and the COM vtable slots — `CGO_ENABLED=0`
+holds, there is no SDK, no C header and no cgo. ASIO is reached through the flat
+C entry points its DLL exports (`ASIOInit`, `ASIOCreateBuffers`, …); the driver
+list comes from `HKLM\SOFTWARE\ASIO`. The wave-format struct is built as bytes
+because `WAVEFORMATEX` is 18 bytes with 1-byte packing and a Go struct would be
+20 — every field after `wBitsPerSample` would shift and Initialize would answer
+`AUDCLNT_E_UNSUPPORTED_FORMAT`.
+
+A device that runs at 44.1 kHz while the project runs at 48 kHz is normal (a
+virtual cable, an HDMI endpoint). WASAPI's shared engine refuses a rate other
+than its own, so the stream opens at the device rate and a resampler bridges the
+gap on the last hop, in both directions. The project keeps its rate.
+
+`devices.json` holds `backend` (`auto`/`asio`/`wasapi`/`waveout`) and `output`
+(the WASAPI endpoint index, `-1` for the console default). `WISP_AUDIO` and
+`WISP_AUDIO_DEVICE` override them for one run. An explicit backend that fails
+reports why instead of quietly choosing another; `auto` walks the table above.
 
 ## CLI
 
@@ -187,6 +209,7 @@ clip.stretch <track> <clip> <ratio>    clip.pitch <track> <clip> <semitones>
 record.start [countin,device,from,to] | record.stop   metronome <on> [level]
 midi.feed <note|key> [--vel] [--off]   input.list | input.use [audio,midi,latency]
 monitor <on>                           input.level
+output.list | output.use [backend,device]
 render <project> -o out.mp3            # mp3 needs ffmpeg; WISP_FFMPEG names it
 demo.list | demo.load <id>
 project.new | project.open <path> | project.save <path> | project.render <path>
@@ -216,7 +239,7 @@ cmd/wisp             headless CLI entry point
 internal/model       .wisp project format, notes, envelopes, repair
 internal/dsp         filters, ADSR, reverb, dynamics, saturation, WSOLA stretch
 internal/sound       synth and drum kit behind one Instrument interface
-internal/audio       WAV I/O, graph, offline render, waveOut/waveIn/midiIn devices
+internal/audio       WAV I/O, graph, offline render, ASIO/WASAPI/waveOut + resampler
 internal/plugins     registry, built-in FX, exec protocol, hidden children
 internal/formats     RPP / SMF / ALS import and export
 internal/library     external sample library: index, verified download, local scan
@@ -244,10 +267,17 @@ Evidence for the 0.4.2 changes is in `docs/evidence/` and `testdata/evidence/`.
 
 ## Known limits
 
-- waveOut latency (~64 ms); no ASIO/WASAPI yet. The input offset is a manual
-  number (`latency` in devices.json), not a measured round trip.
-- Recording runs at the project rate. Up-sampling a 44.1 kHz interface is the
-  driver's job, not Wisp's.
+- The input offset is still a number you type (`latency` in devices.json). The
+  output queue is measured (`out` in the inspector, `outputLatencyMs` in state)
+  and 22 ms is what a shared-mode WASAPI endpoint reports here, so that is the
+  floor for the typed value — not a measurement of the whole round trip.
+- ASIO is written and wired, but this machine has no driver: the registration
+  read, the DLL load, the entry-point lookup and the "no driver installed" path
+  are tested, the buffer callback has not been heard. Install a driver, set
+  `backend` to `asio`, and the same code path runs.
+- Exclusive-mode WASAPI is not offered. It locks the endpoint away from every
+  other app and requires the device's exact mix format; shared mode plus the
+  resampler covers the DAW case without that cliff.
 - With speakers an open mic will feed back — the monitor is off by default for
   that reason.
 - Pitch and stretch are offline: a 20-minute clip at 4× takes a moment to cache.

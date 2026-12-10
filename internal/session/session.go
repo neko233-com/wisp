@@ -100,6 +100,9 @@ func New(reg *plugins.Registry) *Session {
 	s.proj = starter()
 	s.engine = audio.NewEngine(s.proj.SampleRate, reg)
 	s.engine.Monitor(s.dev.Monitor)
+	// The saved backend choice has to be in the audio package before the first
+	// Play, because that is where the device stack is chosen.
+	audio.ConfigureOutput(s.dev.Backend, s.dev.Output)
 	s.engine.SetBackend(audio.NewBackend())
 	s.engine.Sync(s.proj)
 	if len(s.proj.Tracks) > 0 {

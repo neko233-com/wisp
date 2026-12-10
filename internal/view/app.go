@@ -63,6 +63,8 @@ type App struct {
 	// Capture devices, refreshed on a timer: the UI draws a picker, and asking
 	// winmm every frame for a list that changes when a USB cable moves is waste.
 	inputs   []audio.InputDevice
+	// outputs is the playback side of the same poll: WASAPI render endpoints.
+	outputs  []audio.InputDevice
 	inputsAt time.Time
 
 	mixW float32 // channel width the mixer last laid out with

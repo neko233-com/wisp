@@ -1,0 +1,49 @@
+{
+  "items": [
+    {
+      "id": "ev-001",
+      "type": "log",
+      "path": "evidence/001.log",
+      "original_name": "checks.log",
+      "sha256": "3438539f138c40b5a2ccab22aaf67b406cac2560ea09bcb1b112d5fd5d15225d",
+      "description": "pwsh tools/checks.ps1: cgo=0, build, vet, go test (format offsets, resampler ratio/frequency/chunk, selector, ASIO negatives, session output), mygo vet all clean",
+      "added_at": "2026-12-10T15:46:38.1227134Z"
+    },
+    {
+      "id": "ev-002",
+      "type": "log",
+      "path": "evidence/002.log",
+      "original_name": "probe.log",
+      "sha256": "835b3db5f12aef9d209121a736f0c758fed3ab268442e90e1052999f28e6a2da",
+      "description": "real hardware probe: WASAPI output renders and reports 1055 queued frames (22.0 ms) where waveOut queues 64 ms; WASAPI capture delivers blocks; auto picks WASAPI on a 44.1 kHz endpoint; ASIO refused by name with no driver installed",
+      "added_at": "2026-12-10T15:46:38.4484997Z"
+    },
+    {
+      "id": "ev-003",
+      "type": "log",
+      "path": "evidence/003.log",
+      "original_name": "devices.log",
+      "sha256": "ccdd5b5a81861075b3843ae776ea61cc495a78b08e2436c7a16fb16ac293166d",
+      "description": "wisp input list: WASAPI capture 0, legacy waveIn at 1000, output endpoints and their default, empty ASIO driver list",
+      "added_at": "2026-12-10T15:46:38.9992382Z"
+    },
+    {
+      "id": "ev-004",
+      "type": "screenshot",
+      "path": "evidence/004.png",
+      "original_name": "preview-input.png",
+      "sha256": "fe9e02ff201b9859db9bacde5b3c95b7f5a5632f21396bbf4794a163cc44d7c2",
+      "description": "inspector: OUTPUT stack and ENDPOINT rows above INPUT, auto - idle shown under them",
+      "added_at": "2026-12-10T15:46:39.2602808Z"
+    },
+    {
+      "id": "ev-005",
+      "type": "audio",
+      "path": "evidence/005.wav",
+      "original_name": "wasapi-take.wav",
+      "sha256": "1185de5c02dc6f79409f8b21cc1e8cc386e5220c70d6842f67a01b79ed976230",
+      "description": "2.00 s take, 0.55 MB, captured through WASAPI at 44.1 kHz and resampled into the 48 kHz project",
+      "added_at": "2026-12-10T15:46:39.4912125Z"
+    }
+  ]
+}

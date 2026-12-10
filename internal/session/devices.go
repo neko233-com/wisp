@@ -31,6 +31,11 @@ type DeviceSettings struct {
 	// LatencyMs is what the interface adds between the room and the take. It is
 	// subtracted from the clip start so the performance sits where it was played.
 	LatencyMs int `json:"latencyMs"`
+	// Backend picks the output stack: auto, asio, wasapi or waveout. Auto walks
+	// them in that order and keeps the first that opens.
+	Backend string `json:"backend"`
+	// Output is the WASAPI render endpoint index, -1 for the console default.
+	Output int `json:"output"`
 }
 
 // devicesPath is the settings file beside the agent token and the sample
@@ -45,7 +50,7 @@ func devicesPath() string {
 
 // loadDevices reads the machine settings, defaulting to the system devices.
 func loadDevices() DeviceSettings {
-	d := DeviceSettings{Audio: -1, MIDI: -1}
+	d := DeviceSettings{Audio: -1, MIDI: -1, Output: -1, Backend: "auto"}
 	path := devicesPath()
 	if path == "" {
 		return d
@@ -55,7 +60,7 @@ func loadDevices() DeviceSettings {
 		return d
 	}
 	if err := json.Unmarshal(data, &d); err != nil {
-		return DeviceSettings{Audio: -1, MIDI: -1}
+		return DeviceSettings{Audio: -1, MIDI: -1, Output: -1, Backend: "auto"}
 	}
 	if d.Audio < -1 {
 		d.Audio = -1
@@ -74,6 +79,14 @@ func loadDevices() DeviceSettings {
 	}
 	if d.LatencyMs > 500 {
 		d.LatencyMs = 500
+	}
+	if d.Output < -1 {
+		d.Output = -1
+	}
+	switch d.Backend {
+	case "asio", "wasapi", "waveout", "auto":
+	default:
+		d.Backend = "auto"
 	}
 	return d
 }
@@ -116,10 +129,26 @@ func (s *Session) Devices() DeviceSettings {
 }
 
 // SetDevices applies an input settings patch, persisting it for the next launch.
+// The output choice is handed to the audio package here: the backend is opened
+// on the next Play, so a change while playing takes effect on the next take
+// rather than cutting the current one.
 func (s *Session) SetDevices(d DeviceSettings) {
 	s.recMu.Lock()
 	s.dev = d
 	s.recMu.Unlock()
+	audio.ConfigureOutput(d.Backend, d.Output)
+	s.saveDevices()
+}
+
+// SetBackend chooses the output stack ("auto", "asio", "wasapi", "waveout") and
+// the WASAPI endpoint (-1 for the console default).
+func (s *Session) SetBackend(name string, device int) {
+	s.recMu.Lock()
+	s.dev.Backend = name
+	s.dev.Output = device
+	d := s.dev
+	s.recMu.Unlock()
+	audio.ConfigureOutput(d.Backend, d.Output)
 	s.saveDevices()
 }
 
@@ -175,13 +204,16 @@ func (s *Session) SetLatency(ms int) {
 
 // resolveInputID falls back to the default when the remembered endpoint is
 // gone. Hardware changes under a saved setting; a take should not fail for it.
+// Ids are not dense (WASAPI occupies 0-999, waveIn 1000+, ASIO 2000), so the
+// saved number is matched against the listed ids, not used as an index.
 func (s *Session) resolveInputID(id int) int {
 	if id < 0 {
 		return -1
 	}
-	devs := audioDevices()
-	if id < len(devs) {
-		return id
+	for _, d := range audioDevices() {
+		if d.ID == id {
+			return id
+		}
 	}
 	s.Logf("system", "input device %d is gone; using the default", id)
 	return -1

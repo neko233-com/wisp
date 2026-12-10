@@ -76,10 +76,13 @@ editing (all take --save to write the project back):
   midi.feed <note|key> [--vel] [--off]    (records while record.start is open)
   input.list                              input.use [--arg audio=0 --arg midi=1 --arg latency=20]
   monitor [--arg on=true]                 input.level
+  output.list                             output.use [--arg backend=wasapi --arg device=1]
 
-input devices: a machine without a capture device or MIDI port still builds and
-runs; the commands above fail with a named error instead of hanging.
-  wisp input list [--json]                # capture devices, MIDI ports, [selected]
+audio output is picked per machine: asio → wasapi → waveout when backend=auto.
+  wisp input list [--json]                # capture, MIDI, output endpoints, ASIO drivers
+  the stack and the WASAPI endpoint live in %AppData%\Wisp\devices.json;
+  WISP_AUDIO and WISP_AUDIO_DEVICE override them for one run. A device at another
+  rate than the project is resampled at the edge, so the song keeps its rate.
   wisp record take.wav --seconds 5         # straight capture, no project needed
   the chosen endpoint, monitor, count-in and latency live in
   %AppData%\Wisp\devices.json, per machine — a project moved to another laptop
@@ -544,7 +547,10 @@ func cmdInput(args []string, out, errw io.Writer) int {
 		midi := audio.ListMIDIInputs()
 		sel := session.LoadDeviceSettings()
 		if hasFlag(args, "--json") {
-			blob, _ := json.MarshalIndent(map[string]any{"capture": caps, "midi": midi, "selected": sel}, "", "  ")
+			blob, _ := json.MarshalIndent(map[string]any{
+				"capture": caps, "midi": midi, "selected": sel,
+				"outputs": audio.OutputEndpoints(), "asio": audio.ASIODriverNames(),
+			}, "", "  ")
 			fmt.Fprintln(out, string(blob))
 			return 0
 		}
@@ -578,6 +584,34 @@ func cmdInput(args []string, out, errw io.Writer) int {
 		}
 		if sel.CountIn > 0 || sel.Monitor || sel.LatencyMs > 0 {
 			fmt.Fprintf(out, "count-in: %d bar(s)   monitor: %v   latency: %d ms\n", sel.CountIn, sel.Monitor, sel.LatencyMs)
+		}
+		// Playback lives on the same page: which stack would carry the mix is the
+		// first thing to check when a take is quiet or late.
+		fmt.Fprintf(out, "output: %s", sel.Backend)
+		if sel.Backend == "auto" {
+			fmt.Fprint(out, "  (asio → wasapi → waveout)")
+		}
+		if sel.Output >= 0 {
+			fmt.Fprintf(out, "  endpoint %d", sel.Output)
+		}
+		fmt.Fprintln(out)
+		for _, d := range audio.OutputEndpoints() {
+			def := ""
+			if d.Default {
+				def += "  [default]"
+			}
+			if d.ID == sel.Output {
+				def += "  [selected]"
+			}
+			fmt.Fprintf(out, "  %-3d %-40s%s\n", d.ID, d.Name, def)
+		}
+		asio := audio.ASIODriverNames()
+		fmt.Fprintln(out, "asio drivers:")
+		if len(asio) == 0 {
+			fmt.Fprintln(out, "  (none installed — ASIO is skipped, WASAPI carries the mix)")
+		}
+		for _, name := range asio {
+			fmt.Fprintf(out, "  %s\n", name)
 		}
 		return 0
 	default:

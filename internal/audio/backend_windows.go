@@ -40,16 +40,6 @@ type mmtime struct {
 	Sample uint32
 }
 
-type waveFormatEx struct {
-	FormatTag      uint16
-	Channels       uint16
-	SamplesPerSec  uint32
-	AvgBytesPerSec uint32
-	BlockAlign     uint16
-	BitsPerSample  uint16
-	CBSize         uint16
-}
-
 type waveHdr struct {
 	Data          *byte
 	BufferLength  uint32
@@ -61,6 +51,9 @@ type waveHdr struct {
 	Reserved      uintptr
 }
 
+// winBackend is the waveOut fallback. It is selected only when ASIO and WASAPI
+// both decline the device: 64 ms of queue is worse than either, but it works on
+// hardware that predates the shared engine.
 type winBackend struct {
 	mu      sync.Mutex
 	hwo     uintptr
@@ -77,8 +70,8 @@ type winBackend struct {
 	written atomic.Int64
 }
 
-// NewBackend returns the platform's output device.
-func NewBackend() Backend { return &winBackend{} }
+// NewBackend for the waveOut path lives in backend_select_windows.go: the
+// selector decides which stack runs.
 
 func (b *winBackend) Name() string { return "Windows WaveOut" }
 

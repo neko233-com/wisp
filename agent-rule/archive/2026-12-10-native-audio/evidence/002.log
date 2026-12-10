@@ -1,0 +1,25 @@
+=== RUN   TestRealWASAPIOutput
+    device_probe_windows_test.go:29: render endpoints: 2, default="Mi 245 HF (NVIDIA High Definition Audio)"
+    device_probe_windows_test.go:50: backend="WASAPI · 扬声器 (ToDesk Virtual Audio)" rendered=30854 frames queued=1055
+--- PASS: TestRealWASAPIOutput (0.68s)
+=== RUN   TestRealWASAPIInput
+    device_probe_windows_test.go:69: opened "麦克风 (ToDesk Virtual Audio)" at 48000 Hz (2 devices listed)
+    device_probe_windows_test.go:81: read 2430 samples in 3 blocks
+--- PASS: TestRealWASAPIInput (0.22s)
+=== RUN   TestRealOutputEnumeration
+    device_probe_windows_test.go:86: output endpoints: 2
+    device_probe_windows_test.go:88:   0 "Mi 245 HF (NVIDIA High Definition Audio)" default=false
+    device_probe_windows_test.go:88:   1 "扬声器 (ToDesk Virtual Audio)" default=true
+    device_probe_windows_test.go:93: ASIO drivers: []
+--- PASS: TestRealOutputEnumeration (0.00s)
+=== RUN   TestRealWaveOutStillWorks
+    device_probe_windows_test.go:107: waveOut rendered=12288 queued=0
+--- PASS: TestRealWaveOutStillWorks (0.24s)
+=== RUN   TestRealSelectorFallsBack
+    device_probe_windows_test.go:126: ASIO refused as expected: audio: no output device could start (asio: audio: no ASIO driver installed)
+--- PASS: TestRealSelectorFallsBack (0.00s)
+=== RUN   TestRealSelectorPicksTheBestStack
+    device_probe_windows_test.go:151: auto chose "WASAPI · 扬声器 (ToDesk Virtual Audio)", rendered 26034 frames, queued 1055 (22.0 ms at 48 kHz)
+--- PASS: TestRealSelectorPicksTheBestStack (0.56s)
+PASS
+ok  	github.com/neko233-com/wisp/internal/audio	2.403s

@@ -563,17 +563,68 @@ func (a *App) choicePill(c *ui.Context, label string, active bool, fn func()) {
 // machine that rendered it.
 func (a *App) SetInputs(list []audio.InputDevice) {
 	a.inputs = list
+	a.outputs = audio.OutputEndpoints()
 	a.inputsAt = time.Now().Add(time.Hour)
 }
 
 // refreshDevices polls capture hardware on a timer. A USB interface plugged in
-// mid-session shows up on the next tick without a restart.
+// mid-session shows up on the next tick without a restart. Playback endpoints
+// ride the same timer: they change as often as the interface does.
 func (a *App) refreshDevices() {
 	if time.Since(a.inputsAt) < 3*time.Second {
 		return
 	}
 	a.inputsAt = time.Now()
 	a.inputs = audio.ListInputs()
+	a.outputs = audio.OutputEndpoints()
+}
+
+// outputRow is the playback half of the machine block: which stack carries the
+// mix and, when WASAPI does, which endpoint. It sits above the input because a
+// quiet take is more often a wrong output device than a wrong microphone.
+func (a *App) outputRow(c *ui.Context) {
+	s := a.S
+	dev := s.Devices()
+	ui.Row(c).FillWidth().Gap(6).AlignItems(ui.Center).Children(func() {
+		ui.Text(c, "OUTPUT").FontSize(9).TextColor(colFaint).Width(58)
+		opts := []string{"auto", "asio", "wasapi", "waveout"}
+		pick := dev.Backend
+		if pick == "" {
+			pick = "auto"
+		}
+		if ui.Select(c, &pick, opts).Changed() {
+			s.SetBackend(pick, dev.Output)
+		}
+	})
+	if dev.Backend == "wasapi" || dev.Backend == "" || dev.Backend == "auto" {
+		names := []string{"System default"}
+		for _, d := range a.outputs {
+			names = append(names, fmt.Sprintf("%d · %s", d.ID, d.Name))
+		}
+		choice := 0
+		if dev.Output >= 0 && dev.Output+1 < len(names) {
+			choice = dev.Output + 1
+		}
+		sel := names[choice]
+		ui.Row(c).FillWidth().Gap(6).AlignItems(ui.Center).Children(func() {
+			ui.Text(c, "ENDPOINT").FontSize(9).TextColor(colFaint).Width(58)
+			ui.Box(c).Grow(1).Children(func() {
+				if ui.Select(c, &sel, names).Changed() {
+					id := -1
+					for i, n := range names {
+						if n == sel {
+							id = i - 1
+							break
+						}
+					}
+					s.SetBackend(dev.Backend, id)
+				}
+			})
+		})
+	}
+	if active := s.Engine().BackendName(); active != "" {
+		ui.Textf(c, "%s", active).FontSize(9).TextColor(colFaint)
+	}
 }
 
 // inputPanel is the per-machine input block: which endpoint, whether the player
@@ -591,16 +642,21 @@ func (a *App) inputPanel(c *ui.Context) {
 		choice = dev.Audio + 1
 	}
 	sel := names[choice]
-	if ui.Select(c, &sel, names).Changed() {
-		id := -1
-		for i, n := range names {
-			if n == sel {
-				id = i - 1
-				break
+	ui.Row(c).FillWidth().Gap(6).AlignItems(ui.Center).Children(func() {
+		ui.Text(c, "DEVICE").FontSize(9).TextColor(colFaint).Width(58)
+		ui.Box(c).Grow(1).Children(func() {
+			if ui.Select(c, &sel, names).Changed() {
+				id := -1
+				for i, n := range names {
+					if n == sel {
+						id = i - 1
+						break
+					}
+				}
+				s.UseDevice(id, dev.MIDI)
 			}
-		}
-		s.UseDevice(id, dev.MIDI)
-	}
+		})
+	})
 	ui.Row(c).FillWidth().Gap(6).AlignItems(ui.Center).Children(func() {
 		ui.Text(c, "COUNT-IN").FontSize(9).TextColor(colFaint).Width(58)
 		for n := 0; n <= 4; n++ {
@@ -639,6 +695,7 @@ func (a *App) inputPanel(c *ui.Context) {
 			ui.Textf(c, "%.0f–%.0f", s.Project().Loop.Start, s.Project().Loop.End).FontSize(9).TextColor(colFaint)
 		}
 	})
+	a.outputRow(c)
 	// The meter is only meaningful while monitoring: pushing blocks without
 	// hearing them is not a level, it is a queue.
 	if dev.Monitor {

@@ -59,7 +59,7 @@ var (
 
 // ListInputs enumerates capture devices. A machine with none returns an empty
 // slice and no error: that is a supported state, not a failure.
-func ListInputs() []InputDevice {
+func listWaveInInputs() []InputDevice {
 	n0, _, _ := procWaveInGetNumDevs.Call()
 	n := int(n0)
 	out := make([]InputDevice, 0, n)
@@ -91,11 +91,11 @@ type winInput struct {
 
 // OpenInput opens device id (negative for the system default) at sr. It asks for
 // 16-bit PCM stereo, which every mapper accepts on Windows.
-func OpenInput(id, sr int) (Input, error) {
+func openWaveInInput(id, sr int) (Input, error) {
 	if sr <= 0 {
 		sr = 48000
 	}
-	devs := ListInputs()
+	devs := listWaveInInputs()
 	if len(devs) == 0 {
 		return nil, ErrNoInputDevice
 	}

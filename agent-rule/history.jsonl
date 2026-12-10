@@ -160,3 +160,10 @@
 {"id":"0dcb6befa3e3a09f76a2437c48e0b764","time":"2026-12-10T13:24:37.4692796Z","action":"completed-task","change":"2026-12-10-punch-loop","agent":"agent","details":"3.2"}
 {"id":"edea1d9b3d9fab369c98d0642f7ecbb6","time":"2026-12-10T13:24:37.5598466Z","action":"completed-task","change":"2026-12-10-punch-loop","agent":"agent","details":"4.1"}
 {"id":"c50601f95a2a092a4d2975cec387b9a8","time":"2026-12-10T13:24:37.7169232Z","action":"archived","change":"2026-12-10-punch-loop","agent":"agent","details":"2026-12-10-punch-loop"}
+{"id":"0b242e738147ff7b3310448135943931","time":"2026-12-10T15:31:54.6612916Z","action":"proposed","change":"2026-12-10-native-audio","details":"input"}
+{"id":"24cbd770309e2237b4785af72f09c15a","time":"2026-12-10T15:46:38.3371892Z","action":"evidence","change":"2026-12-10-native-audio","details":"ev-001 log"}
+{"id":"6caeb568339a8fdb3dfa400f848e4287","time":"2026-12-10T15:46:38.7690683Z","action":"evidence","change":"2026-12-10-native-audio","details":"ev-002 log"}
+{"id":"487ecb2b9435960cca19b9976a2c5834","time":"2026-12-10T15:46:39.1546876Z","action":"evidence","change":"2026-12-10-native-audio","details":"ev-003 log"}
+{"id":"24dc16386819907d8af52fc8785af105","time":"2026-12-10T15:46:39.3506881Z","action":"evidence","change":"2026-12-10-native-audio","details":"ev-004 screenshot"}
+{"id":"9f84a585fa8b7b8691ac324614034d7b","time":"2026-12-10T15:46:39.5697973Z","action":"evidence","change":"2026-12-10-native-audio","details":"ev-005 audio"}
+{"id":"0838cd00a313d5f14d3b88775dde2e80","time":"2026-12-10T15:46:43.1436675Z","action":"archived","change":"2026-12-10-native-audio","agent":"agent","details":"2026-12-10-native-audio"}

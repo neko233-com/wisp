@@ -1,0 +1,11 @@
+capture:
+  0   麦克风 (ToDesk Virtual Audio)               2 ch  [default]  [selected]
+  1000 麦克风 (ToDesk Virtual Audio)               2 ch
+midi in:
+  (none — use midi.feed, or connect a controller)
+count-in: 1 bar(s)   monitor: false   latency: 0 ms
+output: auto  (asio → wasapi → waveout)
+  0   Mi 245 HF (NVIDIA High Definition Audio)
+  1   扬声器 (ToDesk Virtual Audio)                [default]
+asio drivers:
+  (none installed — ASIO is skipped, WASAPI carries the mix)

@@ -324,6 +324,40 @@ func (s *Session) exec(name string, args map[string]any) (string, error) {
 		return fmt.Sprintf("monitor=%v", on), nil
 	case "input.level":
 		return jsonString(map[string]any{"peak": s.engine.MonitorLevel(), "monitor": s.engine.Monitoring()}), nil
+	case "output.list":
+		d := s.Devices()
+		return jsonString(map[string]any{
+			"preference": d.Backend,
+			"device":     d.Output,
+			"active":     s.engine.BackendName(),
+			"latencyMs":  int(s.OutputLatency().Milliseconds()),
+			"backends":   []string{"auto", "asio", "wasapi", "waveout"},
+			"endpoints":  audio.OutputEndpoints(),
+			"asio":       audio.CurrentASIO(),
+			"drivers":    audio.ASIODriverNames(),
+		}), nil
+	case "output.use":
+		d := s.Devices()
+		if v := strings.TrimSpace(str(args["backend"])); v != "" {
+			switch strings.ToLower(v) {
+			case "auto", "asio", "wasapi", "waveout":
+				d.Backend = strings.ToLower(v)
+			default:
+				return "", fmt.Errorf("unknown backend %q (auto, asio, wasapi, waveout)", v)
+			}
+		}
+		if _, has := args["device"]; has {
+			d.Output = int(toFloat(args["device"]))
+			if d.Output < -1 {
+				d.Output = -1
+			}
+		}
+		s.SetBackend(d.Backend, d.Output)
+		note := ""
+		if s.engine.Playing() {
+			note = " (takes effect on the next start)"
+		}
+		return fmt.Sprintf("backend=%s device=%d%s", d.Backend, d.Output, note), nil
 	}
 	return "", fmt.Errorf("unknown command %q", name)
 }
@@ -378,6 +412,13 @@ func (s *Session) stateJSON() string {
 			OutputLatencyMs int     `json:"outputLatencyMs"`
 			PunchToLoop bool        `json:"punchToLoop"`
 		} `json:"input"`
+		Output struct {
+			Backend   string          `json:"backend"`
+			Device    int             `json:"device"`
+			Active    string          `json:"active"`
+			LatencyMs int             `json:"latencyMs"`
+			ASIO      audio.ASIOStatus `json:"asio"`
+		} `json:"output"`
 		Tracks  []track  `json:"tracks"`
 	}{Project: s.proj.Name, Path: s.path, BPM: s.proj.BPM, Beat: s.engine.Beat(),
 		Playing: s.engine.Playing(), Dirty: s.dirty, Loop: s.proj.Loop,
@@ -388,6 +429,12 @@ func (s *Session) stateJSON() string {
 	out.Input.CountIn, out.Input.CountInTotal = s.CountIn()
 	out.Input.OutputLatencyMs = int(s.OutputLatency().Milliseconds())
 	out.Input.PunchToLoop = s.PunchToLoop()
+	dev := s.Devices()
+	out.Output.Backend = dev.Backend
+	out.Output.Device = dev.Output
+	out.Output.Active = s.engine.BackendName()
+	out.Output.LatencyMs = int(s.OutputLatency().Milliseconds())
+	out.Output.ASIO = audio.CurrentASIO()
 	for _, t := range s.proj.Tracks {
 		out.Tracks = append(out.Tracks, track{ID: t.ID, Name: t.Name, Kind: string(t.Kind),
 			Vol: t.Volume, Pan: t.Pan, Mute: t.Mute, Solo: t.Solo, Clips: len(t.Clips), FX: len(t.FX)})

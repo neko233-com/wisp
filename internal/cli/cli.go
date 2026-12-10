@@ -70,14 +70,18 @@ editing (all take --save to write the project back):
   track.duplicate <track>                 track.move <track> <index>
   track.flag <track> <mute|solo|arm> <on|off>   track.mix <track> [--volume --pan]
   clip.stretch <track> <clip> <ratio>     clip.pitch <track> <clip> <semitones>
-  record.start                            record.stop
+  record.start [--arg countin=1]          record.stop
   metronome [--arg on=true] [--arg level=0.6]
   midi.feed <note|key> [--vel] [--off]    (records while record.start is open)
+  input.list                              input.use [--arg audio=0 --arg midi=1]
+  monitor [--arg on=true]                 input.level
 
 input devices: a machine without a capture device or MIDI port still builds and
 runs; the commands above fail with a named error instead of hanging.
-  wisp input list [--json]                # capture devices and MIDI ports
+  wisp input list [--json]                # capture devices, MIDI ports, [selected]
   wisp record take.wav --seconds 5         # straight capture, no project needed
+  the chosen endpoint, monitor and count-in live in %AppData%\Wisp\devices.json,
+  per machine — a project moved to another laptop keeps its notes, not its mic.
 
 the sample library is separate from the binary: it lives in a public GitHub
 repo and is downloaded on demand, never bundled.
@@ -535,8 +539,9 @@ func cmdInput(args []string, out, errw io.Writer) int {
 	case "list", "ls":
 		caps := audio.ListInputs()
 		midi := audio.ListMIDIInputs()
+		sel := session.LoadDeviceSettings()
 		if hasFlag(args, "--json") {
-			blob, _ := json.MarshalIndent(map[string]any{"capture": caps, "midi": midi}, "", "  ")
+			blob, _ := json.MarshalIndent(map[string]any{"capture": caps, "midi": midi, "selected": sel}, "", "  ")
 			fmt.Fprintln(out, string(blob))
 			return 0
 		}
@@ -549,6 +554,9 @@ func cmdInput(args []string, out, errw io.Writer) int {
 			if d.Default {
 				def = "  [default]"
 			}
+			if d.ID == sel.Audio {
+				def += "  [selected]"
+			}
 			fmt.Fprintf(out, "  %-3d %-40s %d ch%s\n", d.ID, d.Name, d.Channels, def)
 		}
 		fmt.Fprintln(out, "midi in:")
@@ -560,7 +568,13 @@ func cmdInput(args []string, out, errw io.Writer) int {
 			if d.Default {
 				def = "  [default]"
 			}
+			if d.ID == sel.MIDI {
+				def += "  [selected]"
+			}
 			fmt.Fprintf(out, "  %-3d %-40s%s\n", d.ID, d.Name, def)
+		}
+		if sel.CountIn > 0 || sel.Monitor {
+			fmt.Fprintf(out, "count-in: %d bar(s)   monitor: %v\n", sel.CountIn, sel.Monitor)
 		}
 		return 0
 	default:
@@ -597,6 +611,11 @@ func cmdRecord(args []string, out, errw io.Writer) int {
 				}
 			}
 		}
+	}
+	if device < 0 {
+		// No --device on the line: use the machine's remembered endpoint, the
+		// same one the window and `wisp exec record.start` would open.
+		device = session.LoadDeviceSettings().Audio
 	}
 	in, err := audio.OpenInput(device, 48000)
 	if err != nil {

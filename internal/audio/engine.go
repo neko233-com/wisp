@@ -47,6 +47,9 @@ type Engine struct {
 	// not yet in any clip. The audio thread swaps the list out once per block, so
 	// a key press is heard within one buffer and is never played twice.
 	live atomic.Pointer[[]liveEvent]
+	// mon carries captured blocks to the graph while monitoring is on.
+	mon   *MonitorRing
+	monOn atomic.Bool
 }
 
 // liveEvent is a note from the outside world: monitoring, or an overdub being
@@ -102,7 +105,7 @@ type trackState struct {
 
 // NewEngine builds an engine for sr.
 func NewEngine(sr int, reg *plugins.Registry) *Engine {
-	e := &Engine{sr: sr, reg: reg, states: map[string]*trackState{}, sources: map[string]*Source{}}
+	e := &Engine{sr: sr, reg: reg, states: map[string]*trackState{}, sources: map[string]*Source{}, mon: NewMonitorRing(8)}
 	e.loadErrs.Store([]string(nil))
 	return e
 }
@@ -325,6 +328,8 @@ func (e *Engine) build(p *model.Project, reuse bool) *graph {
 		loopEnd:    p.Loop.End,
 	}
 	g.masterGain = newF64(p.MasterGain)
+	g.mon = e.mon
+	g.monOn.Store(e.monOn.Load())
 	g.metroOn.Store(p.Metronome.Enabled)
 	g.metroLevel = newF64(p.Metronome.Level)
 	g.metroNum = p.TimeSigNum
@@ -521,6 +526,10 @@ type graph struct {
 	// live is the block's snapshot of external notes, set by the engine before
 	// render and read by the track loop. It is owned by the audio thread.
 	live []liveEvent
+	// mon is the input monitoring ring; monOn is the switch, kept atomic so
+	// toggling it does not rebuild the graph.
+	mon   *MonitorRing
+	monOn atomic.Bool
 }
 
 type gtrack struct {
@@ -717,6 +726,7 @@ func (e *Engine) renderInto(g *graph, start int64, frames int, out []float32) in
 		if g.loopOn {
 			if pos >= int64(g.loopEnd*g.spb) {
 				pos = int64(g.loopStart * g.spb)
+				g.clickIdx = -1
 			}
 			remain := int64(g.loopEnd*g.spb) - pos
 			if int64(chunk) > remain {
@@ -725,6 +735,7 @@ func (e *Engine) renderInto(g *graph, start int64, frames int, out []float32) in
 		}
 		if chunk <= 0 {
 			pos = int64(g.loopStart * g.spb)
+			g.clickIdx = -1
 			continue
 		}
 		g.render(pos, chunk, out[written*2:(written+chunk)*2])
@@ -732,6 +743,9 @@ func (e *Engine) renderInto(g *graph, start int64, frames int, out []float32) in
 		pos += int64(chunk)
 		if g.loopOn && pos >= int64(g.loopEnd*g.spb) {
 			pos = int64(g.loopStart * g.spb)
+			// The click that was sounding at the loop end dies with the wrap:
+			// otherwise its tail plays under the loop-start downbeat.
+			g.clickIdx = -1
 		}
 	}
 	return pos
@@ -800,6 +814,11 @@ func (g *graph) render(start int64, frames int, out []float32) {
 	}
 	if g.metroOn.Load() {
 		g.renderClicks(start, frames, out)
+	}
+	if g.monOn.Load() {
+		// Monitoring sits at the very end, after the master fader and the click:
+		// what the player hears is what they played, at the level they set.
+		g.mon.Pull(out, frames)
 	}
 }
 
@@ -1122,6 +1141,7 @@ func RenderOffline(p *model.Project, reg *plugins.Registry, fromBeat, toBeat flo
 	// A click is a monitor. It must never reach a delivered file, so the offline
 	// graph runs with the metronome off regardless of the project flag.
 	g.metroOn.Store(false)
+	g.monOn.Store(false)
 	g.clickIdx = -1
 	start := int64(fromBeat * g.spb)
 	end := int64(toBeat * g.spb)

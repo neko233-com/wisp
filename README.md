@@ -40,11 +40,18 @@ is platform neutral — nothing here is macOS-only chrome.
 - **Engine** — 48 kHz float graph, polyphonic synth and GM drum kit, biquad EQ,
   compressor, limiter, tape, chorus, delay, Freeverb, per-track and master FX,
   buses, automation, 24-bit WAV render.
-- **Recording** — an armed audio track captures the default device (winmm waveIn,
-  still cgo-free) into `recordings/` next to the project, anchored to the
+- **Recording** — an armed audio track captures the selected device (winmm
+  waveIn, still cgo-free) into `recordings/` next to the project, anchored to the
   playhead, one undo. An armed MIDI track records from a port, from the window's
   keys, or from `midi.feed`. A machine with no device fails with a named error
-  instead of hanging; `wisp input list` says what is available.
+  instead of hanging; `wisp input list` says what is available, and marks the one
+  selected. Count-in (`record.start --arg countin=1`) rolls one bar of click
+  without shifting the take: frames and notes before the playhead are dropped.
+- **Input monitoring** — off by default, on per take, off again when the take
+  closes. Captured blocks go through a ring the audio thread drains (oldest block
+  dropped, so latency never grows) and the inspector shows the input peak. The
+  chosen endpoint, monitor and count-in live in `%AppData%\Wisp\devices.json`,
+  per machine.
 - **Time and pitch** — `clip.stretch 2` doubles a clip's duration at the same
   pitch, `clip.pitch +12` moves it an octave without changing its length. Pure Go
   WSOLA, computed offline and cached per clip, never on the audio thread.
@@ -112,10 +119,12 @@ wisp convert song.rpp song.wisp           # format interop
 wisp convert song.wisp song.mid
 wisp plugins --json
 
-wisp input list                           # capture devices and MIDI ports
+wisp input list                           # capture devices, MIDI ports, [selected]
 wisp input list --json
 wisp record take.wav --seconds 5          # straight capture, no project
 wisp exec song.wisp record.start          # arm a track, then record into it
+wisp exec song.wisp record.start --arg countin=1   # one bar of click first
+wisp exec song.wisp input.use --arg audio=1 --arg monitor=true
 wisp exec song.wisp midi.feed --arg note=C4 --arg vel=0.9
 wisp exec song.wisp clip.stretch --arg track=trk-1 --arg clip=clp-1 --arg ratio=2
 
@@ -164,8 +173,9 @@ automation.set <track> <param> <beat> <value>   automation.clear <track> <param>
 timesig.set <num> <den>                master.gain <value>
 track.duplicate <track>                track.move <track> <index>
 clip.stretch <track> <clip> <ratio>    clip.pitch <track> <clip> <semitones>
-record.start | record.stop             metronome <on> [level]
-midi.feed <note|key> [--vel] [--off]   input.list
+record.start [countin] | record.stop   metronome <on> [level]
+midi.feed <note|key> [--vel] [--off]   input.list | input.use [audio,midi]
+monitor <on>                           input.level
 render <project> -o out.mp3            # mp3 needs ffmpeg; WISP_FFMPEG names it
 demo.list | demo.load <id>
 project.new | project.open <path> | project.save <path> | project.render <path>
@@ -224,8 +234,9 @@ Evidence for the 0.4.2 changes is in `docs/evidence/` and `testdata/evidence/`.
 ## Known limits
 
 - waveOut latency (~64 ms); no ASIO/WASAPI yet.
-- Recording is the default device at the project rate; per-take device choice
-  and input monitoring are not in yet.
+- No latency compensation: a take lands where the playhead was, not where the
+  sound was heard. With speakers an open mic will feed back — the monitor is off
+  by default for that reason.
 - Pitch and stretch are offline: a 20-minute clip at 4× takes a moment to cache.
 - `.als` is import-only by design.
 

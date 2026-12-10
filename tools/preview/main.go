@@ -7,6 +7,7 @@ import (
 	"os"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/neko233-com/wisp/internal/model"
 	"github.com/neko233-com/wisp/internal/plugins"
 	"github.com/neko233-com/wisp/internal/session"
 	"github.com/neko233-com/wisp/internal/view"
@@ -38,6 +39,15 @@ func main() {
 	// Library tab: whatever packs are installed locally (empty state is fine).
 	app3 := view.New(sess, nil)
 	shot("preview-library.png", func(c *ui.Context) { app3.SetTab(3); app3.View()(c) })
+
+	// Track inspector: the input block belongs to an audio track, so open one
+	// and select it rather than shooting a panel that shows nothing.
+	if demoErr := sess.LoadDemo("neon-drive"); demoErr == nil {
+		t := sess.AddTrack("Vox", model.TrackAudio, "")
+		sess.SelectTrack(t.ID)
+	}
+	app4 := view.New(sess, nil)
+	shot("preview-input.png", func(c *ui.Context) { app4.SetTab(0); app4.SetRight(1); app4.View()(c) })
 }
 
 func shot(name string, viewFn func(*ui.Context)) {

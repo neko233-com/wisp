@@ -7,8 +7,10 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/neko233-com/wisp/internal/audio"
 	"github.com/neko233-com/wisp/internal/demo"
 	"github.com/neko233-com/wisp/internal/model"
 	"github.com/neko233-com/wisp/internal/plugins"
@@ -310,17 +312,25 @@ func (a *App) trackPanel(c *ui.Context) {
 			})
 		})
 		ui.Text(c, "MIX").FontSize(9).TextColor(colFaint).Bold()
-		ui.Row(c).Gap(10).Children(func() {
-			vol := t.Volume
-			if ui.Slider(c, &vol, 0, 1.5).Changed() {
-				t.Volume = vol
-				s.Touch()
-			}
-			pan := t.Pan
-			if ui.Slider(c, &pan, -1, 1).Changed() {
-				t.Pan = pan
-				s.Touch()
-			}
+		ui.Column(c).FillWidth().Gap(6).Children(func() {
+			ui.Row(c).FillWidth().Gap(6).AlignItems(ui.Center).Children(func() {
+				ui.Text(c, "VOL").FontSize(9).TextColor(colFaint).Width(28)
+				vol := t.Volume
+				if ui.Slider(c, &vol, 0, 1.5).Changed() {
+					t.Volume = vol
+					s.Touch()
+				}
+				ui.Textf(c, "%.2f", vol).FontSize(9).TextColor(colMuted).Width(34)
+			})
+			ui.Row(c).FillWidth().Gap(6).AlignItems(ui.Center).Children(func() {
+				ui.Text(c, "PAN").FontSize(9).TextColor(colFaint).Width(28)
+				pan := t.Pan
+				if ui.Slider(c, &pan, -1, 1).Changed() {
+					t.Pan = pan
+					s.Touch()
+				}
+				ui.Textf(c, "%.2f", pan).FontSize(9).TextColor(colMuted).Width(34)
+			})
 		})
 		ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
 			ui.Switch(c, &t.Mute)
@@ -336,6 +346,11 @@ func (a *App) trackPanel(c *ui.Context) {
 				ui.Text(c, "Arm").FontSize(10).TextColor(colMuted)
 			}
 		})
+
+		if t.Kind == model.TrackAudio {
+			ui.Text(c, "INPUT").FontSize(9).TextColor(colFaint).Bold()
+			a.inputPanel(c)
+		}
 
 		if t.Kind == model.TrackMIDI {
 			ui.Text(c, "INSTRUMENT").FontSize(9).TextColor(colFaint).Bold()
@@ -402,13 +417,13 @@ func (a *App) trackPanel(c *ui.Context) {
 				})
 			}
 		})
-		ui.Row(c).Gap(6).Children(func() {
+		ui.Column(c).FillWidth().Gap(6).Children(func() {
 			opts := pluginNames(s.Registry().List(""))
 			if !containsStr(opts, a.fxChoice) && len(opts) > 0 {
 				a.fxChoice = opts[0]
 			}
 			ui.Select(c, &a.fxChoice, opts)
-			a.toolButton(c, "ADD FX", func() {
+			ui.Button(c, "ADD FX").OnClick(func() {
 				if err := s.AddFX(t.ID, a.fxChoice); err != nil {
 					s.Logf("error", "%v", err)
 				}
@@ -521,3 +536,88 @@ func badgeColor(source string) ui.Color {
 		return colWarn
 	}
 }
+
+// refreshDevices polls capture hardware on a timer. A USB interface plugged in
+// mid-session shows up on the next tick without a restart.
+func (a *App) refreshDevices() {
+	if time.Since(a.inputsAt) < 3*time.Second {
+		return
+	}
+	a.inputsAt = time.Now()
+	a.inputs = audio.ListInputs()
+}
+
+// inputPanel is the per-machine input block: which endpoint, whether the player
+// hears it, and how many bars of click precede a take. None of it is project
+// data — the room and the interface are not part of the song.
+func (a *App) inputPanel(c *ui.Context) {
+	s := a.S
+	dev := s.Devices()
+	names := []string{"System default"}
+	for _, d := range a.inputs {
+		names = append(names, fmt.Sprintf("%d · %s", d.ID, d.Name))
+	}
+	choice := 0
+	if dev.Audio >= 0 && dev.Audio+1 < len(names) {
+		choice = dev.Audio + 1
+	}
+	sel := names[choice]
+	if ui.Select(c, &sel, names).Changed() {
+		id := -1
+		for i, n := range names {
+			if n == sel {
+				id = i - 1
+				break
+			}
+		}
+		s.UseDevice(id, dev.MIDI)
+	}
+	ui.Row(c).FillWidth().Gap(6).AlignItems(ui.Center).Children(func() {
+		ui.Text(c, "COUNT-IN").FontSize(9).TextColor(colFaint).Width(58)
+		for n := 0; n <= 4; n++ {
+			n := n
+			active := dev.CountIn == n
+			el := ui.Box(c).Width(24).Height(22).Radius(6)
+			hover := el.Hovered()
+			el.Draw(func(p *ui.Painter, r ui.Rect) {
+				bg := colPanel2
+				fg := colMuted
+				switch {
+				case active:
+					bg = withAlpha(colAccent, 0.20)
+					fg = colAccent
+				case hover:
+					bg = colPanel3
+					fg = colText
+				}
+				p.Fill(r, bg, 6)
+				p.Text(r.X+8, r.Y+4, strconv.Itoa(n), 10, fg)
+			}).Cursor(ui.CursorPointer)
+			el.OnClick(func() { s.SetCountIn(n) })
+		}
+	})
+	ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
+		on := dev.Monitor
+		if ui.Switch(c, &on).Changed() {
+			s.SetMonitor(on)
+		}
+		ui.Text(c, "Monitor").FontSize(10).TextColor(colMuted)
+	})
+	// The meter is only meaningful while monitoring: pushing blocks without
+	// hearing them is not a level, it is a queue.
+	if dev.Monitor {
+		peak := s.MonitorPeak()
+		ui.Box(c).FillWidth().Height(4).Radius(2).Background(colPanel2).Draw(func(p *ui.Painter, r ui.Rect) {
+			w := float32(math.Min(1, float64(peak)*1.2))
+			if w <= 0 {
+				return
+			}
+			col := colAccent
+			if peak > 0.95 {
+				col = colDanger
+			}
+			p.Fill(ui.Rect{X: r.X, Y: r.Y, W: r.W * w, H: r.H}, col, r.H/2)
+		})
+	}
+}
+

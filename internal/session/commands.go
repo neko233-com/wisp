@@ -223,7 +223,11 @@ func (s *Session) exec(name string, args map[string]any) (string, error) {
 		}
 		return jsonString(sound.InstrumentSpecs(id)), nil
 	case "record.start":
-		return s.RecordStart()
+		countIn := -1
+		if _, has := args["countin"]; has {
+			countIn = int(toFloat(args["countin"]))
+		}
+		return s.RecordStartWith(countIn)
 	case "record.stop":
 		return s.RecordStop()
 	case "metronome":
@@ -256,7 +260,45 @@ func (s *Session) exec(name string, args map[string]any) (string, error) {
 		}
 		return fmt.Sprintf("midi %d vel %.2f", key, vel), nil
 	case "input.list":
-		return jsonString(map[string]any{"audio": audio.ListInputs(), "midi": audio.ListMIDIInputs()}), nil
+		dev := s.Devices()
+		return jsonString(map[string]any{
+			"audio":    audio.ListInputs(),
+			"midi":     audio.ListMIDIInputs(),
+			"selected": dev,
+		}), nil
+	case "input.use":
+		dev := s.Devices()
+		if _, has := args["audio"]; has {
+			dev.Audio = int(toFloat(args["audio"]))
+		}
+		if _, has := args["midi"]; has {
+			dev.MIDI = int(toFloat(args["midi"]))
+		}
+		if _, has := args["monitor"]; has {
+			dev.Monitor = toBool(args["monitor"])
+		}
+		if _, has := args["countin"]; has {
+			dev.CountIn = int(toFloat(args["countin"]))
+		}
+		if dev.CountIn < 0 {
+			dev.CountIn = 0
+		}
+		if dev.CountIn > 4 {
+			dev.CountIn = 4
+		}
+		s.SetDevices(dev)
+		s.engine.Monitor(dev.Monitor)
+		d := s.Devices()
+		return fmt.Sprintf("audio=%d midi=%d monitor=%v countin=%d", d.Audio, d.MIDI, d.Monitor, d.CountIn), nil
+	case "monitor":
+		on := !s.Devices().Monitor
+		if _, has := args["on"]; has {
+			on = toBool(args["on"])
+		}
+		s.SetMonitor(on)
+		return fmt.Sprintf("monitor=%v", on), nil
+	case "input.level":
+		return jsonString(map[string]any{"peak": s.engine.MonitorLevel(), "monitor": s.engine.Monitoring()}), nil
 	}
 	return "", fmt.Errorf("unknown command %q", name)
 }
@@ -302,10 +344,18 @@ func (s *Session) stateJSON() string {
 		Loop    model.Loop `json:"loop"`
 		Metronome model.Metronome `json:"metronome"`
 		Recording bool   `json:"recording"`
+		Input     struct {
+			Devices DeviceSettings `json:"devices"`
+			Monitor bool           `json:"monitor"`
+			Peak    float32        `json:"peak"`
+		} `json:"input"`
 		Tracks  []track  `json:"tracks"`
 	}{Project: s.proj.Name, Path: s.path, BPM: s.proj.BPM, Beat: s.engine.Beat(),
 		Playing: s.engine.Playing(), Dirty: s.dirty, Loop: s.proj.Loop,
 		Metronome: s.proj.Metronome, Recording: s.Recording()}
+	out.Input.Devices = s.Devices()
+	out.Input.Monitor = s.engine.Monitoring()
+	out.Input.Peak = s.engine.MonitorLevel()
 	for _, t := range s.proj.Tracks {
 		out.Tracks = append(out.Tracks, track{ID: t.ID, Name: t.Name, Kind: string(t.Kind),
 			Vol: t.Volume, Pan: t.Pan, Mute: t.Mute, Solo: t.Solo, Clips: len(t.Clips), FX: len(t.FX)})

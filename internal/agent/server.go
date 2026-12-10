@@ -163,6 +163,7 @@ func (s *Server) openapi(w http.ResponseWriter, r *http.Request) {
 			"automation.set", "automation.remove", "automation.clear",
 			"timesig.set", "master.gain",
 			"record.start", "record.stop", "metronome", "midi.feed", "input.list",
+			"input.use", "monitor", "input.level",
 			"demo.list", "demo.load", "project.new", "project.save", "project.open",
 			"project.render", "project.import", "plugin.list", "plugin.scan",
 			"library.list", "library.import", "undo", "redo",

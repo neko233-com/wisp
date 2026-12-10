@@ -11,6 +11,7 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
+	"github.com/neko233-com/wisp/internal/audio"
 	"github.com/neko233-com/wisp/internal/demo"
 	"github.com/neko233-com/wisp/internal/formats"
 	"github.com/neko233-com/wisp/internal/library"
@@ -59,6 +60,11 @@ type App struct {
 	pianoClip string
 	pianoNote int
 
+	// Capture devices, refreshed on a timer: the UI draws a picker, and asking
+	// winmm every frame for a list that changes when a USB cable moves is waste.
+	inputs   []audio.InputDevice
+	inputsAt time.Time
+
 	mixW float32 // channel width the mixer last laid out with
 }
 
@@ -69,6 +75,7 @@ func New(s *session.Session, b Bridge) *App {
 
 func (a *App) view(c *ui.Context) {
 	a.S.Drain()
+	a.refreshDevices()
 	a.shortcuts(c)
 	ui.Themed(c, theme()).Fill().Children(func() {
 		ui.Row(c).Fill().Children(func() {

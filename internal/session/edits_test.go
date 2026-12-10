@@ -11,7 +11,12 @@ import (
 
 func testSession(t *testing.T) *Session {
 	t.Helper()
-	return New(plugins.NewRegistry())
+	s := New(plugins.NewRegistry())
+	// Tests never inherit this machine's device choice: a developer with a USB
+	// interface selected must not change what CI records.
+	s.dev = DeviceSettings{Audio: -1, MIDI: -1}
+	s.devPath = filepath.Join(t.TempDir(), "devices.json")
+	return s
 }
 
 func midiClip(t *testing.T, s *Session) (*model.Track, *model.Clip) {

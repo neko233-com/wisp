@@ -22,6 +22,10 @@ type recording struct {
 	track     string
 	kind      model.TrackKind
 	startBeat float64
+	// skip is how many stereo frames were captured before the playhead, during
+	// a count-in. They are dropped as they arrive so the take's first sample is
+	// the one under the playhead.
+	skip      int64
 	in        audio.Input
 	midi      audio.MIDIInput
 	chunks    []float32
@@ -39,35 +43,66 @@ func (s *Session) Recording() bool {
 	return s.rec != nil
 }
 
-// RecordStart arms capture on the armed track. An audio track opens the default
-// capture device; a MIDI track opens the default MIDI port when one exists and,
-// when the machine has none, still records whatever `midi.feed` sends. The
-// transport is started from wherever the playhead is, because a take that does
-// not move is a still image of silence.
-func (s *Session) RecordStart() (string, error) {	s.recMu.Lock()
+// RecordStart arms capture on the armed track using the machine's count-in
+// setting. See RecordStartWith.
+func (s *Session) RecordStart() (string, error) { return s.RecordStartWith(-1) }
+
+// RecordStartWith arms capture on the armed track. An audio track opens the
+// selected capture device; a MIDI track opens the selected MIDI port when one
+// exists and, when the machine has none, still records whatever `midi.feed`
+// sends. The transport is started from wherever the playhead is, because a take
+// that does not move is a still image of silence.
+//
+// countIn is bars of click before the take; a negative value uses the machine
+// setting. The click rolls from startBeat-countIn*num, but the take still begins
+// at the playhead: frames captured before it are dropped.
+func (s *Session) RecordStartWith(countIn int) (string, error) {
+	s.recMu.Lock()
 	if s.rec != nil {
 		s.recMu.Unlock()
 		return "", errors.New("wisp: already recording")
 	}
+	dev := s.dev
 	s.recMu.Unlock()
 
 	t := s.recordTarget()
 	if t == nil {
 		return "", errors.New("wisp: arm a track first (track.flag <track> arm on)")
 	}
+	if countIn < 0 {
+		countIn = dev.CountIn
+	}
+	if countIn > 4 {
+		countIn = 4
+	}
 	rec := &recording{track: t.ID, kind: t.Kind, open: map[int]float64{}, done: make(chan struct{})}
+	startBeat := s.engine.Beat()
+	rec.startBeat = startBeat
+	// The count-in rolls the transport back before the take; both track kinds
+	// start from the same place, so the click grid is the same for a mic and a
+	// keyboard.
+	if countIn > 0 {
+		num := s.proj.TimeSigNum
+		if num <= 0 {
+			num = 4
+		}
+		lead := float64(countIn * num)
+		from := math.Max(0, startBeat-lead)
+		spb := float64(s.proj.SampleRate) * 60 / math.Max(s.proj.BPM, 1)
+		rec.skip = int64(math.Round((startBeat - from) * spb))
+		s.engine.Seek(from)
+	}
 	if t.Kind == model.TrackAudio {
-		in, err := s.inputDevice(-1, s.proj.SampleRate)
+		in, err := s.inputDevice(s.resolveInputID(dev.Audio), s.proj.SampleRate)
 		if err != nil {
 			return "", err
 		}
 		rec.in = in
-		rec.startBeat = s.engine.Beat()
+		s.engine.Monitor(dev.Monitor)
 		go s.pumpInput(rec)
 	} else {
-		rec.startBeat = s.engine.Beat()
-		rec.clip = s.clipAt(t, rec.startBeat)
-		if in, err := s.midiDevice(-1, func(ev audio.MIDIEvent) { s.midiEvent(rec, ev) }); err == nil {
+		rec.clip = s.clipAt(t, startBeat)
+		if in, err := s.midiDevice(s.resolveMIDIID(dev.MIDI), func(ev audio.MIDIEvent) { s.midiEvent(rec, ev) }); err == nil {
 			rec.midi = in
 		} else {
 			s.Logf("system", "MIDI input: %v — recording from midi.feed only", err)
@@ -82,7 +117,7 @@ func (s *Session) RecordStart() (string, error) {	s.recMu.Lock()
 		s.Play()
 	}
 	s.SetNotice("Recording on " + t.Name)
-	s.Logf("agent", "Record start on %s at beat %.2f", t.Name, rec.startBeat)
+	s.Logf("agent", "Record start on %s at beat %.2f (count-in %d)", t.Name, rec.startBeat, countIn)
 	return fmt.Sprintf("recording %s from beat %.2f", t.Name, rec.startBeat), nil
 }
 
@@ -116,21 +151,38 @@ func (s *Session) pumpInput(rec *recording) {
 		if err != nil {
 			return
 		}
+		// Monitoring hears the whole block, count-in included: a player waiting
+		// for the downbeat still wants to hear their instrument.
+		s.engine.PushMonitor(block)
 		rec.mu.Lock()
+		if rec.skip > 0 {
+			frames := int64(len(block) / 2)
+			if rec.skip >= frames {
+				rec.skip -= frames
+				rec.mu.Unlock()
+				continue
+			}
+			block = block[rec.skip*2:]
+			rec.skip = 0
+		}
 		rec.chunks = append(rec.chunks, block...)
 		rec.mu.Unlock()
 	}
 }
 
 // midiEvent is the device callback (or midi.feed). It must not block: it only
-// appends and asks the engine to monitor.
+// appends and asks the engine to monitor. Notes from the count-in are heard but
+// not written: the take starts at the playhead.
 func (s *Session) midiEvent(rec *recording, ev audio.MIDIEvent) {
 	switch {
 	case ev.NoteOn():
 		beat := s.engine.Beat()
 		s.engine.LiveNote(rec.track, int(ev.Data1), float64(ev.Data2)/127, false)
+		if beat < rec.startBeat-1e-9 {
+			return
+		}
 		rec.mu.Lock()
-		rec.open[int(ev.Data1)] = beat
+		rec.open[int(ev.Data1)] = math.Max(beat, rec.startBeat)
 		rec.mu.Unlock()
 	case ev.NoteOff():
 		beat := s.engine.Beat()
@@ -154,6 +206,13 @@ func (s *Session) RecordStop() (string, error) {
 	if rec == nil {
 		return "", errors.New("wisp: not recording")
 	}
+	// Monitoring off when the take closes: a monitor left on with no take is a
+	// feedback loop waiting for the next click.
+	s.engine.Monitor(false)
+	s.recMu.Lock()
+	s.dev.Monitor = false
+	s.recMu.Unlock()
+	s.saveDevices()
 	stopBeat := math.Max(s.engine.Beat(), rec.startBeat)
 	if rec.kind == model.TrackAudio {
 		return s.stopAudioTake(rec, stopBeat)

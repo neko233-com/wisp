@@ -116,3 +116,19 @@
 {"id":"c949d161bbea0434c4355f0adccd6a78","time":"2026-12-10T06:08:47.4976399Z","action":"evidence","change":"2026-12-10-input-tempo","details":"ev-004 log"}
 {"id":"ee73a7afa2d66731eb81284d1ae8c2d7","time":"2026-12-10T06:11:06.905678Z","action":"evidence","change":"2026-12-10-input-tempo","details":"ev-005 log"}
 {"id":"82e6bb7bd6eb4b469b54ce12a36f0ac3","time":"2026-12-10T06:11:13.2259381Z","action":"archived","change":"2026-12-10-input-tempo","agent":"agent","details":"2026-12-10-input-tempo"}
+{"id":"3741729d4b709fec0a127ee8ecd71295","time":"2026-12-10T12:29:40.3952232Z","action":"proposed","change":"2026-12-10-take-depth","details":"input"}
+{"id":"856142cbdc8bfe9606cc46851e5a44a3","time":"2026-12-10T12:42:57.9311248Z","action":"evidence","change":"2026-12-10-take-depth","details":"ev-001 log"}
+{"id":"bc3fe2665f7835f84fe3d6d67fb80cee","time":"2026-12-10T12:42:58.0960602Z","action":"evidence","change":"2026-12-10-take-depth","details":"ev-002 screenshot"}
+{"id":"da9c8ee45ffa84489e63194fb655b421","time":"2026-12-10T12:42:58.2746153Z","action":"evidence","change":"2026-12-10-take-depth","details":"ev-003 log"}
+{"id":"0da1eb2a236539ca6d8908dc20d2bb9d","time":"2026-12-10T12:42:58.4662218Z","action":"evidence","change":"2026-12-10-take-depth","details":"ev-004 audio"}
+{"id":"e95168d9e706f3675f10974bc9eed148","time":"2026-12-10T12:43:05.7577598Z","action":"completed-task","change":"2026-12-10-take-depth","agent":"agent","details":"1.1"}
+{"id":"9bd1087f6cf72a449e91d3af829b0574","time":"2026-12-10T12:43:05.8591565Z","action":"completed-task","change":"2026-12-10-take-depth","agent":"agent","details":"1.2"}
+{"id":"af7520c66ea6cc5a410b8556c238d924","time":"2026-12-10T12:43:05.9651478Z","action":"completed-task","change":"2026-12-10-take-depth","agent":"agent","details":"1.3"}
+{"id":"428b9940e7b62eeb4a766aa884a4cfbf","time":"2026-12-10T12:43:06.0865777Z","action":"completed-task","change":"2026-12-10-take-depth","agent":"agent","details":"1.4"}
+{"id":"782fb8b8bd693a84c13bc45270deda2a","time":"2026-12-10T12:43:06.2249849Z","action":"completed-task","change":"2026-12-10-take-depth","agent":"agent","details":"2.1"}
+{"id":"a674ea63d5ab5eb172bd1904c74dd900","time":"2026-12-10T12:43:06.3284014Z","action":"completed-task","change":"2026-12-10-take-depth","agent":"agent","details":"2.2"}
+{"id":"89bc2edada6a18386f1eff95c74747bc","time":"2026-12-10T12:43:06.4523701Z","action":"completed-task","change":"2026-12-10-take-depth","agent":"agent","details":"2.3"}
+{"id":"97e92f1408beb1e9e11eeea04fb21176","time":"2026-12-10T12:43:06.5799881Z","action":"completed-task","change":"2026-12-10-take-depth","agent":"agent","details":"3.1"}
+{"id":"4336d294daa681c31d10700e9cb58c27","time":"2026-12-10T12:43:06.7172941Z","action":"completed-task","change":"2026-12-10-take-depth","agent":"agent","details":"3.2"}
+{"id":"95ff60335cc21378d2f7ac3cadf5fcfe","time":"2026-12-10T12:43:06.874725Z","action":"completed-task","change":"2026-12-10-take-depth","agent":"agent","details":"4.1"}
+{"id":"2d30419ef23b46b4a2677b337fb510d6","time":"2026-12-10T12:43:07.0642373Z","action":"archived","change":"2026-12-10-take-depth","agent":"agent","details":"2026-12-10-take-depth"}

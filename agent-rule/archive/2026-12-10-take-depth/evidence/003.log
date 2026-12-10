@@ -1,0 +1,10 @@
+--- input list ---
+capture:
+  0   麦克风 (ToDesk Virtual Audio)               2 ch  [default]  [selected]
+midi in:
+  (none — use midi.feed, or connect a controller)
+count-in: 1 bar(s)   monitor: false
+--- record 2s ---
+recorded C:\Users\14170\AppData\Local\Temp\wisp-ev-take\take3.wav  2.00s  0.55 MB
+--- state ---
+{"project":"ev","path":"C:\\Users\\14170\\AppData\\Local\\Temp\\wisp-ev-take\\ev.wisp","bpm":120,"beat":0,"playing":false,"dirty":false,"loop":{"enabled":false,"start":0,"end":16},"metronome":{"enabled":false,"level":0.6},"recording":false,"input":{"devices":{"audio":0,"midi":-1,"monitor":false,"countIn":1},"monitor":false,"peak":0},"tracks":null}

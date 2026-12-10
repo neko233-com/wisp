@@ -1,0 +1,40 @@
+{
+  "items": [
+    {
+      "id": "ev-001",
+      "type": "log",
+      "path": "evidence/001.log",
+      "original_name": "checks.log",
+      "sha256": "ab12a002bf4229dbbf277f2ef29e860ae28dcd7b42c02aa02e90c79a09e2af42",
+      "description": "pwsh tools/checks.ps1: build, cgo=0, vet, go test, mygo vet all clean",
+      "added_at": "2026-12-10T12:42:57.8514219Z"
+    },
+    {
+      "id": "ev-002",
+      "type": "screenshot",
+      "path": "evidence/002.png",
+      "original_name": "preview-input.png",
+      "sha256": "6ab350cd6d7214c79a27a3fd7c6c05b92a33a0f7b84831dd1acff3456a45af11",
+      "description": "track inspector: device picker, COUNT-IN 0-4, Monitor switch, FX chain laid out inside 344 px",
+      "added_at": "2026-12-10T12:42:58.0326927Z"
+    },
+    {
+      "id": "ev-003",
+      "type": "log",
+      "path": "evidence/003.log",
+      "original_name": "proof.log",
+      "sha256": "2bc204787414927c4396c1a64ea21623cc2a3c253fec3e6a8f40470f167bc45f",
+      "description": "real machine: input list marks [selected], 2.00 s / 0.55 MB capture, state exposes input{devices,monitor,peak}",
+      "added_at": "2026-12-10T12:42:58.2134821Z"
+    },
+    {
+      "id": "ev-004",
+      "type": "audio",
+      "path": "evidence/004.wav",
+      "original_name": "take3.wav",
+      "sha256": "55802d0810c45e32ed98b24741b9220d9b113f1d0ae1422287fe53a7d720a3fc",
+      "description": "2 s capture from the selected ToDesk virtual device at 48 kHz",
+      "added_at": "2026-12-10T12:42:58.425042Z"
+    }
+  ]
+}

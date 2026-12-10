@@ -53,6 +53,10 @@ type Session struct {
 
 	recMu sync.Mutex
 	rec   *recording
+	dev   DeviceSettings
+	// devPath is where dev is written; a test points it at a temp dir so it
+	// never edits the machine's real choice.
+	devPath string
 
 	// Device hooks. nil means "ask the platform". Tests and a future settings
 	// panel replace them instead of reaching for a global.
@@ -82,9 +86,14 @@ func New(reg *plugins.Registry) *Session {
 		Zoom:     44,
 		SelTrack: "",
 		PianoKey: 60,
+		dev:      loadDevices(),
+		devPath:  devicesPath(),
 	}
+	// The saved monitor choice is the current one: a switch that says "on" while
+	// the engine says "off" makes state lie to the agent reading it.
 	s.proj = starter()
 	s.engine = audio.NewEngine(s.proj.SampleRate, reg)
+	s.engine.Monitor(s.dev.Monitor)
 	s.engine.SetBackend(audio.NewBackend())
 	s.engine.Sync(s.proj)
 	if len(s.proj.Tracks) > 0 {
